@@ -24,6 +24,7 @@
 # define TOP (N_PIXELS + 2)         // Allow dot to go slightly off scale [(N_PIXELS + 2)]
 # define PEAK_FALL 5                // Rate of peak falling dot [20]
 # define N_PIXELS_HALF (N_PIXELS / 2)
+# define N_PATTERNS 16            // Number of light effect patterns (must match patternNames and the switch in runPattern)
 # define PATTERN_TIME 10            // Seconds to show eaach pattern on auto [10]
 # define STEREO true                // If true, L&R channels are independent. If false, both L&R outputs display same data from L audio channel [true]
 
@@ -96,7 +97,7 @@ bool autoChangeVisuals = false;
 Button modeBtn(BTN_PIN, DEBOUNCE_MS);
 
 void incrementButtonPushCounter() {
-  buttonPushCounter = (buttonPushCounter + 1) %16;
+  buttonPushCounter = (buttonPushCounter + 1) % N_PATTERNS;
   EEPROM.update(1, buttonPushCounter);
 }
 
@@ -105,11 +106,12 @@ int sensitivitySetting;
 const int sensitivitySettings[] = {
   680, 600, 712
 };
+#define N_SENSITIVITIES ((int)(sizeof(sensitivitySettings) / sizeof(sensitivitySettings[0])))
 int minSense = 600;
 int maxSense = 712;
 
 void incrementSensitivitySetting() {
-  sensitivitySetting = (sensitivitySetting + 1) % 3;
+  sensitivitySetting = (sensitivitySetting + 1) % N_SENSITIVITIES;
   EEPROM.update(2, sensitivitySetting);
 }
 
@@ -143,19 +145,25 @@ void setup() {
 
   buttonPushCounter = 0;
   buttonPushCounter = (int)EEPROM.read(1); // load previous setting
-  if (buttonPushCounter < 0 || buttonPushCounter >= 16) buttonPushCounter = 0; // blank/corrupt EEPROM
+  if (buttonPushCounter < 0 || buttonPushCounter >= N_PATTERNS) buttonPushCounter = 0; // blank/corrupt EEPROM
 
   sensitivitySetting = 0;
   sensitivitySetting = (int)EEPROM.read(2); // load previous setting
-  if (sensitivitySetting < 0 || sensitivitySetting >= 3) sensitivitySetting = 0; // blank/corrupt EEPROM
+  if (sensitivitySetting < 0 || sensitivitySetting >= N_SENSITIVITIES) sensitivitySetting = 0; // blank/corrupt EEPROM
 
 //  Serial.print("Starting pattern ");
 //  Serial.println(buttonPushCounter);
 }
 
 void loop() {
-  
-  // Read button
+  handleInput();
+  runPattern();
+  FastLED.show();
+  updateDisplay();
+}
+
+// Read the button: short press = next pattern, long press = next sensitivity setting
+void handleInput() {
   modeBtn.read(); 
   switch (longPressState) {
     case 0:                
@@ -189,37 +197,36 @@ void loop() {
       // Serial.println(buttonPushCounter); 
     }
   }
+}
 
-  // Run selected pattern
+// Draw a per-channel pattern: both channels if STEREO, otherwise mirror the left one
+void forChannels(void (*draw)(uint8_t)) {
+  draw(0);
+  if (STEREO) draw(1);
+  else copyLeftToRight();
+}
+
+// Run selected pattern
+void runPattern() {
   switch (buttonPushCounter) {
     case 0:
-      vu4(false, 0);
-      if (STEREO) vu4(false, 1);
-      else copyLeftToRight();
+      forChannels([](uint8_t ch) { vu4(false, ch); });
       break;
   
     case 1:
-      vu4(true, 0);
-      if (STEREO) vu4(true, 1);
-      else copyLeftToRight();
+      forChannels([](uint8_t ch) { vu4(true, ch); });
       break;
   
     case 2:
-      vu5(false, 0, CRGB::MediumPurple, CRGB::MediumBlue);
-      if (STEREO) vu5(false, 1, CRGB::MediumPurple, CRGB::MediumBlue);
-      else copyLeftToRight();
+      forChannels([](uint8_t ch) { vu5(false, ch, CRGB::MediumPurple, CRGB::MediumBlue); });
       break;
   
     case 3:
-      vu5(true, 0, CRGB::MediumPurple, CRGB::MediumBlue);
-      if (STEREO) vu5(true, 1, CRGB::MediumPurple, CRGB::MediumBlue);
-      else copyLeftToRight();
+      forChannels([](uint8_t ch) { vu5(true, ch, CRGB::MediumPurple, CRGB::MediumBlue); });
       break;
   
     case 4:
-      vu6(false, 0);
-      if (STEREO) vu6(false, 1);
-      else copyLeftToRight();
+      forChannels([](uint8_t ch) { vu6(false, ch); });
       break;
       
     case 5:
@@ -270,42 +277,42 @@ void loop() {
       rainbow(1);
       break;
   }
+}
 
-  FastLED.show();
-  
+// Redraw the LCD when the pattern or sensitivity changes
+void updateDisplay() {
+  if (displayedPattern == buttonPushCounter
+        && sensitivity == sensitivitySettings[sensitivitySetting])
+    return;
 
-  if (displayedPattern != buttonPushCounter
-        || sensitivity != sensitivitySettings[sensitivitySetting])
-  {
-    displayedPattern = buttonPushCounter;
-    sensitivity = sensitivitySettings[sensitivitySetting];
-              
-    char strBuf[17];
-    // Get the pattern name out of the progmem
-    strcpy_P(strBuf, (char *)pgm_read_word(&(patternNames[displayedPattern])));
+  displayedPattern = buttonPushCounter;
+  sensitivity = sensitivitySettings[sensitivitySetting];
 
-    // center offset
-    int offset = (16 - strlen(strBuf)) / 2;
+  // Get the pattern name out of the progmem
+  char name[17];
+  strcpy_P(name, (char *)pgm_read_word(&(patternNames[displayedPattern])));
 
-    lcd.clear();
-    lcd.setCursor(offset, 0);
-    lcd.print(strBuf);
+  // Each row is built as a full 16 chars so we can overwrite without clearing the LCD
+  char row[17];
+  row[16] = 0;
 
-    int numBars = (int)((sensitivity - minSense) / (float)(maxSense - minSense) * 10.0) + 1;
-    Serial.println(numBars);
+  // Row 1: pattern name, centered
+  memset(row, ' ', 16);
+  memcpy(row + (16 - strlen(name)) / 2, name, strlen(name));
+  if(autoChangeVisuals) row[0] = '@';
+  lcd.setCursor(0, 0);
+  lcd.print(row);
 
-    lcd.setCursor(0,1);
-    lcd.print("Sens:");
-    for (int i = 0; i < numBars; i ++)
-    {
-      lcd.write((uint8_t)255); // block character
-    }
+  // Row 2: sensitivity bar
+  int numBars = (int)((sensitivity - minSense) / (float)(maxSense - minSense) * 10.0) + 1;
+  Serial.println(numBars);
+  numBars = constrain(numBars, 0, 16 - 5);
 
-    if(autoChangeVisuals) {
-      lcd.setCursor(0,0);
-      lcd.print("@");
-    }
-  }
+  memset(row, ' ', 16);
+  memcpy(row, "Sens:", 5);
+  memset(row + 5, 255, numBars); // 255 = block character
+  lcd.setCursor(0, 1);
+  lcd.print(row);
 }
 
 // ------------------
