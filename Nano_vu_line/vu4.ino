@@ -61,7 +61,6 @@ void vu4(bool is_centered, uint8_t channel) {
 
   dropPeak(channel);
   averageReadings(channel);
-  FastLED.show();
 }
 
 uint8_t rainbowHue2(uint8_t pixel, uint8_t num_pixels) {

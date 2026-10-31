@@ -76,7 +76,6 @@ void vu8() {
     }
   }
 
-  FastLED.show();
   
   averageReadings(0);
 

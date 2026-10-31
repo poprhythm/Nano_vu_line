@@ -21,5 +21,4 @@ void juggle() {
   // Copy left LED array into right LED array
   copyLeftToRight();
   
-  FastLED.show();
 }

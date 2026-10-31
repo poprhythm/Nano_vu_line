@@ -63,5 +63,4 @@ void fire() {
     ledsRight[pixelnumber] = color;
   }
   
-  FastLED.show();
 }

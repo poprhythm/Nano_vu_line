@@ -13,9 +13,9 @@ void balls() {
   static int pos[NUM_BALLS]; // The integer position of the dot on the strip (LED index)
   static long tLast[NUM_BALLS]; // The clock time of the last ground strike
   static float COR[NUM_BALLS]; // Coefficient of Restitution (bounce damping)
-  static bool fireFirstRun = true;
+  static bool firstRun = true;
 
-  if (fireFirstRun) {
+  if (firstRun) {
     for (int i = 0; i < NUM_BALLS; i++) { // Initialize variables
       tLast[i] = millis();
       h[i] = H0;
@@ -24,8 +24,10 @@ void balls() {
       tCycle[i] = 0;
       COR[i] = 0.90 - float(i) / pow(NUM_BALLS, 2);
     }
-    fireFirstRun = false;
+    firstRun = false;
   }
+
+  fill_solid(ledsLeft, N_PIXELS, CRGB::Black); // Clear the previous frame's balls
 
   for (int i = 0; i < NUM_BALLS; i++) {
     tCycle[i] = millis() - tLast[i]; // Calculate the time since the last time the ball was on the ground
@@ -46,16 +48,5 @@ void balls() {
   //Choose color of LEDs, then the "pos" LED on
   for (int i = 0; i < NUM_BALLS; i++) ledsLeft[pos[i]] = CHSV(uint8_t(i * 40), 255, 255);
 
-  // Copy left LED array into right LED array
-  for (uint8_t i = 0; i < N_PIXELS; i++) {
-    ledsRight[i] = ledsLeft[i];
-  }
-  
-  FastLED.show();
-  
-  //Then off for the next loop around
-  for (int i = 0; i < NUM_BALLS; i++) {
-    ledsLeft[pos[i]] = CRGB::Black;
-    ledsRight[pos[i]] = CRGB::Black;
-  }
+  copyLeftToRight();
 }

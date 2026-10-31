@@ -75,5 +75,4 @@ void vu5(bool is_centered, uint8_t channel, uint32_t peakColor, uint32_t bodyCol
 
   averageReadings(channel);
 
-  FastLED.show();
 }

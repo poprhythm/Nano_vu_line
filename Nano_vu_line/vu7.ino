@@ -22,7 +22,6 @@ void vu7(boolean show_background) {
     ripple3(show_background);
   }
   
-  FastLED.show();
 }
 
 void soundmems() {

@@ -22,7 +22,6 @@ void vu10() {
   EVERY_N_MILLISECONDS(20) { // FastLED based non-blocking delay to update/display the sequence.
     soundtun();
 
-    FastLED.show();
   }
 }
 

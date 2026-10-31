@@ -265,6 +265,8 @@ void loop() {
       rainbow(1);
       break;
   }
+
+  FastLED.show();
   
 
   if (displayedPattern != buttonPushCounter

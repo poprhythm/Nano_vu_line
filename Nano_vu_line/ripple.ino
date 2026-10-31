@@ -49,7 +49,6 @@ void ripple(boolean show_background) {
   // Copy left LED array into right LED array
   copyLeftToRight();
   
-  FastLED.show();
 }
 
 int wrap(int rippleStep) {

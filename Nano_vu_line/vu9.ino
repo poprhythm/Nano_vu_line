@@ -24,7 +24,6 @@ void vu9() {
 
   copyLeftToRight();
   
-  FastLED.show();
 
 }
 

@@ -25,5 +25,4 @@ void rainbow(uint8_t rate) {
     rightHue -= rate;
   }
    
-  FastLED.show();
 }
