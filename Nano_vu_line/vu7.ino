@@ -3,7 +3,6 @@
  */
  
 int rippleStep = -1;
-const float RIPPLE_FADE_RATE = 0.80;
 int peakspersec = 0;
 int peakcount = 0;
 unsigned int sampleavg;
@@ -26,17 +25,19 @@ void vu7(boolean show_background) {
   FastLED.show();
 }
 
-void soundmems() { // Rolling average counter - means we don't have to go through an array each time.
+void soundmems() {
   
   static int samplecount;
-  static unsigned long samplesum;
   static unsigned long oldtime;
   unsigned long newtime = millis();
   unsigned int sample = abs(analogRead(LEFT_IN_PIN) - 512) * (float)sensitivity / 512;
   
-  samplesum = samplesum + sample - volLeft[samplecount]; // Add the new sample and remove the oldest sample in the array 
-  sampleavg = samplesum / SAMPLES; // Get an average
   volLeft[samplecount] = sample; // Update oldest sample in the array with new sample
+  // Sum the whole buffer rather than keeping a running total: volLeft is shared with the VU
+  // patterns, so a running total goes stale whenever we switch into this pattern.
+  unsigned long samplesum = 0;
+  for (int i = 0; i < SAMPLES; i++) samplesum += volLeft[i];
+  sampleavg = samplesum / SAMPLES; // Get an average
   samplecount = (samplecount + 1) % SAMPLES; // Update the counter for the array
 
   if ((sample > (sampleavg + map(sensitivity, 0, 1023, 200, 0))) && (newtime > (oldtime + 100))) { // Check for a peak, which is map(sensitivity) > the average, but wait at least 100ms for another.

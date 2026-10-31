@@ -41,7 +41,7 @@ void vu8() {
     if (origin < 0) {
       origin = DRAW_MAX - abs(origin);
     } else if (origin > DRAW_MAX - 1) {
-      origin = origin - DRAW_MAX - 1;
+      origin = origin - DRAW_MAX;
     }
   }
   
@@ -81,6 +81,6 @@ void vu8() {
   averageReadings(0);
 
   EVERY_N_MILLISECONDS(20) {
-    scroll_color = (scroll_color + 1) % 255;
+    scroll_color++;
   }
 }

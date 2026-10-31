@@ -21,8 +21,8 @@ void rainbow(uint8_t rate) {
      napplyGamma_video(ledsRight[i], rightIntensity);
 
   EVERY_N_MILLISECONDS(20) {
-    leftHue = (leftHue + rate) % 255;
-    rightHue = (rightHue - rate) % 255;
+    leftHue += rate;
+    rightHue -= rate;
   }
    
   FastLED.show();

@@ -50,7 +50,6 @@ void ripple(boolean show_background) {
   copyLeftToRight();
   
   FastLED.show();
-  delay(50);
 }
 
 int wrap(int rippleStep) {
