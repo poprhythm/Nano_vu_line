@@ -73,8 +73,8 @@ const char patternName_8 [] PROGMEM = "VU: Blend";
 const char patternName_9 [] PROGMEM = "VU: Ripple";
 const char patternName_10[] PROGMEM = "Sinelon";
 const char patternName_11[] PROGMEM = "Bounce";
-const char patternName_12[] PROGMEM = "Jungle";
-const char patternName_13[] PROGMEM = "Fire";
+const char patternName_12[] PROGMEM = "Juggle";
+const char patternName_13[] PROGMEM = "Rainbow Fast";
 const char patternName_14[] PROGMEM = "Ripple";
 const char patternName_15[] PROGMEM = "Rainbow";
 
@@ -96,7 +96,7 @@ Button modeBtn(BTN_PIN, DEBOUNCE_MS);
 
 void incrementButtonPushCounter() {
   buttonPushCounter = (buttonPushCounter + 1) %16;
-  EEPROM.write(1, buttonPushCounter);
+  EEPROM.update(1, buttonPushCounter);
 }
 
 int sensitivity = 0;
@@ -109,7 +109,7 @@ int maxSense = 712;
 
 void incrementSensitivitySetting() {
   sensitivitySetting = (sensitivitySetting + 1) % 3;
-  EEPROM.write(2, buttonPushCounter);
+  EEPROM.update(2, sensitivitySetting);
 }
 
 // LCD Display - set the LCD address to 0x27, if new version please use 0x3F instead.
@@ -138,9 +138,11 @@ void setup() {
 
   buttonPushCounter = 0;
   buttonPushCounter = (int)EEPROM.read(1); // load previous setting
+  if (buttonPushCounter < 0 || buttonPushCounter >= 16) buttonPushCounter = 0; // blank/corrupt EEPROM
 
   sensitivitySetting = 0;
   sensitivitySetting = (int)EEPROM.read(2); // load previous setting
+  if (sensitivitySetting < 0 || sensitivitySetting >= 3) sensitivitySetting = 0; // blank/corrupt EEPROM
 
 //  Serial.print("Starting pattern ");
 //  Serial.println(buttonPushCounter);
@@ -271,7 +273,7 @@ void loop() {
     displayedPattern = buttonPushCounter;
     sensitivity = sensitivitySettings[sensitivitySetting];
               
-    char strBuf[16];
+    char strBuf[17];
     // Get the pattern name out of the progmem
     strcpy_P(strBuf, (char *)pgm_read_word(&(patternNames[displayedPattern])));
 
@@ -289,8 +291,7 @@ void loop() {
     lcd.print("Sens:");
     for (int i = 0; i < numBars; i ++)
     {
-      lcd.setCursor(i+5, 1);
-      lcd.print('\777'); // block character
+      lcd.write((uint8_t)255); // block character
     }
 
     if(autoChangeVisuals) {
@@ -304,6 +305,12 @@ void loop() {
 // -- VU functions --
 // ------------------
 
+// Scale level into 0..TOP; guards against level below min and an empty/inverted range
+uint16_t barHeight(uint16_t lvl, uint16_t minLvl, uint16_t maxLvl) {
+  if (lvl <= minLvl || maxLvl <= minLvl) return 0;
+  return min((long)TOP * (lvl - minLvl) / (long)(maxLvl - minLvl), (long)TOP);
+}
+
 uint16_t auxReading(uint8_t channel) {
 
   uint16_t height = 0;
@@ -315,14 +322,14 @@ uint16_t auxReading(uint8_t channel) {
     volLeft[volCountLeft] = n * ((float)(1023 - sensitivity) / 512);
     volCountLeft = (volCountLeft + 1) % SAMPLES;
     // Calculate bar height based on dynamic min/max levels (fixed point):
-    height = TOP * (lvlLeft - minLvlAvgLeft) / (long)(maxLvlAvgLeft - minLvlAvgLeft);
+    height = barHeight(lvlLeft, minLvlAvgLeft, maxLvlAvgLeft);
   }
   else {
     lvlRight = ((lvlRight * 15) + n) >> 4; // "Dampened" reading (else looks twitchy)
     volRight[volCountRight] = n * ((float)(1023 - sensitivity) / 512); // Save sample for dynamic leveling
     volCountRight = (volCountRight +1 ) % SAMPLES;
     // Calculate bar height based on dynamic min/max levels (fixed point):
-    height = TOP * (lvlRight - minLvlAvgRight) / (long)(maxLvlAvgRight - minLvlAvgRight);
+    height = barHeight(lvlRight, minLvlAvgRight, maxLvlAvgRight);
   }
   height = min(height, TOP);
   return height;
