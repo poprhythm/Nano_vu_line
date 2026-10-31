@@ -29,13 +29,13 @@ void soundmems() {
   static int samplecount;
   static unsigned long oldtime;
   unsigned long newtime = millis();
-  unsigned int sample = abs(analogRead(LEFT_IN_PIN) - 512) * (float)sensitivity / 512;
+  unsigned int sample = scaledAux(0);
   
-  volLeft[samplecount] = sample; // Update oldest sample in the array with new sample
+  channels[0].vol[samplecount] = sample; // Update oldest sample in the array with new sample
   // Sum the whole buffer rather than keeping a running total: volLeft is shared with the VU
   // patterns, so a running total goes stale whenever we switch into this pattern.
   unsigned long samplesum = 0;
-  for (int i = 0; i < SAMPLES; i++) samplesum += volLeft[i];
+  for (int i = 0; i < SAMPLES; i++) samplesum += channels[0].vol[i];
   sampleavg = samplesum / SAMPLES; // Get an average
   samplecount = (samplecount + 1) % SAMPLES; // Update the counter for the array
 

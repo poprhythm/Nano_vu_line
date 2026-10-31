@@ -4,19 +4,10 @@
 
 void vu4(bool is_centered, uint8_t channel) {
   
-  CRGB* leds;
+  Channel &ch = channels[channel];
+  CRGB* leds = ch.leds;
   uint8_t i = 0;
-  uint8_t *peak;      // Pointer variable declaration
   uint16_t height = auxReading(channel);
-
-  if(channel == 0) {
-    leds = ledsLeft;    // Store address of peakLeft in peak, then use *peak to
-    peak = &peakLeft;   // access the value of that address
-  }
-  else {
-    leds = ledsRight;
-    peak = &peakRight;
-  }
   
   // Draw vu meter part
   fill_solid(leds, N_PIXELS, CRGB::Black);
@@ -33,13 +24,10 @@ void vu4(bool is_centered, uint8_t channel) {
     }
     
     // Draw peak dot  
-    if(height/2 > *peak)
-      *peak = height/2; // Keep 'peak' dot at top
+    raisePeak(channel, height/2); // Keep 'peak' dot at top
 
-    if(*peak > 0 && *peak <= N_PIXELS_HALF-1) {
-      leds[N_PIXELS_HALF + *peak]   = CHSV(rainbowHue2(*peak, N_PIXELS_HALF),255,255);
-      leds[N_PIXELS_HALF - 1 - *peak] = CHSV(rainbowHue2(*peak, N_PIXELS_HALF),255,255);
-    }
+    if(ch.peak > 0 && ch.peak <= N_PIXELS_HALF-1)
+      setMirrored(leds, ch.peak, CHSV(rainbowHue2(ch.peak, N_PIXELS_HALF),255,255));
   } 
   
   else {
@@ -52,11 +40,10 @@ void vu4(bool is_centered, uint8_t channel) {
     }
     
     // Draw peak dot  
-    if(height > *peak)
-      *peak = height; // Keep 'peak' dot at top
+    raisePeak(channel, height); // Keep 'peak' dot at top
       
-    if(*peak > 0 && *peak <= N_PIXELS-1)
-      leds[*peak] = CHSV(rainbowHue2(*peak, N_PIXELS), 255, 255); // Set peak colour correctly
+    if(ch.peak > 0 && ch.peak <= N_PIXELS-1)
+      leds[ch.peak] = CHSV(rainbowHue2(ch.peak, N_PIXELS), 255, 255); // Set peak colour correctly
   }
 
   dropPeak(channel);

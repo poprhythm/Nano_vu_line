@@ -28,17 +28,18 @@
 # define STEREO true                // If true, L&R channels are independent. If false, both L&R outputs display same data from L audio channel [true]
 
 
-uint8_t volCountLeft = 0;           // Frame counter for storing past volume data
-uint16_t volLeft[SAMPLES];          // Collection of prior volume samples
-uint16_t lvlLeft = 0;               // Current "dampened" audio level
-uint16_t minLvlAvgLeft = 0;         // For dynamic adjustment of graph low & high
-uint16_t maxLvlAvgLeft = 512;
-
-uint8_t volCountRight = 0;          // Frame counter for storing past volume data
-uint16_t volRight[SAMPLES];         // Collection of prior volume samples
-uint16_t lvlRight = 0;              // Current "dampened" audio level
-uint16_t minLvlAvgRight = 0;        // For dynamic adjustment of graph low & high
-uint16_t maxLvlAvgRight = 512;
+// Per-channel audio analysis state (index 0 = left, 1 = right)
+struct Channel {
+  CRGB* leds;                       // LED strip this channel drives
+  uint16_t vol[SAMPLES];            // Collection of prior volume samples
+  uint8_t volCount;                 // Frame counter for storing past volume data
+  uint16_t lvl;                     // Current "dampened" audio level
+  uint16_t minLvlAvg;               // For dynamic adjustment of graph low & high
+  uint16_t maxLvlAvg;
+  uint8_t peak;                     // Peak dot position
+  uint8_t dotCount;                 // Frames since the peak dot last fell
+};
+Channel channels[2];
 
 CRGB ledsLeft[N_PIXELS];
 CRGB ledsRight[N_PIXELS];
@@ -132,6 +133,10 @@ void setup() {
   FastLED.addLeds < LED_TYPE, LEFT_OUT_PIN, COLOR_ORDER > (ledsLeft, N_PIXELS).setCorrection(TypicalLEDStrip);
   FastLED.addLeds < LED_TYPE, RIGHT_OUT_PIN, COLOR_ORDER > (ledsRight, N_PIXELS).setCorrection(TypicalLEDStrip);
   FastLED.setMaxPowerInVoltsAndMilliamps(5, MAX_MILLIAMPS);
+
+  channels[0].leds = ledsLeft;
+  channels[1].leds = ledsRight;
+  channels[0].maxLvlAvg = channels[1].maxLvlAvg = 512;
 
   modeBtn.begin();
   Serial.begin(57600);
@@ -315,26 +320,15 @@ uint16_t barHeight(uint16_t lvl, uint16_t minLvl, uint16_t maxLvl) {
 
 uint16_t auxReading(uint8_t channel) {
 
-  uint16_t height = 0;
-
+  Channel &c = channels[channel];
   int n = auxRead(channel);
 
-  if(channel == 0) {
-    lvlLeft = ((lvlLeft * 15) + n) >> 4; // "Dampened" reading else looks twitchy (>>3 is divide by 32)
-    volLeft[volCountLeft] = n * ((float)(1023 - sensitivity) / 512);
-    volCountLeft = (volCountLeft + 1) % SAMPLES;
-    // Calculate bar height based on dynamic min/max levels (fixed point):
-    height = barHeight(lvlLeft, minLvlAvgLeft, maxLvlAvgLeft);
-  }
-  else {
-    lvlRight = ((lvlRight * 15) + n) >> 4; // "Dampened" reading (else looks twitchy)
-    volRight[volCountRight] = n * ((float)(1023 - sensitivity) / 512); // Save sample for dynamic leveling
-    volCountRight = (volCountRight +1 ) % SAMPLES;
-    // Calculate bar height based on dynamic min/max levels (fixed point):
-    height = barHeight(lvlRight, minLvlAvgRight, maxLvlAvgRight);
-  }
-  height = min(height, TOP);
-  return height;
+  c.lvl = ((c.lvl * 15) + n) >> 4; // "Dampened" reading else looks twitchy (>>4 is divide by 16)
+  c.vol[c.volCount] = ((long)n * (1023 - sensitivity)) >> 9; // Save sample for dynamic leveling
+  c.volCount = (c.volCount + 1) % SAMPLES;
+
+  // Calculate bar height based on dynamic min/max levels (fixed point):
+  return barHeight(c.lvl, c.minLvlAvg, c.maxLvlAvg);
 }
 
 int auxRead(uint8_t channel) {
@@ -356,24 +350,31 @@ void copyLeftToRight() {
   }
 }
 
+// Keep the channel's peak dot at the highest level seen
+void raisePeak(uint8_t channel, uint16_t level) {
+  Channel &c = channels[channel];
+  if (level > c.peak) c.peak = level;
+}
+
+// Light pixel i mirrored out from the middle of the strip (for the "centered" patterns)
+void setMirrored(CRGB* leds, uint8_t i, CRGB color) {
+  leds[N_PIXELS_HALF - i - 1] = color;
+  leds[N_PIXELS_HALF + i] = color;
+}
+
+// Raw reading scaled by the sensitivity setting (higher = more sensitive)
+int scaledAux(uint8_t channel) {
+  return ((long)auxRead(channel) * sensitivity) >> 9;
+}
+
 /*
  * Function for dropping the peak
  */
-uint8_t peakLeft, peakRight;
 void dropPeak(uint8_t channel) {
-  
-  static uint8_t dotCountLeft, dotCountRight;
- 
-  if(channel == 0) {
-    if(++dotCountLeft >= PEAK_FALL) { //fall rate 
-      if(peakLeft > 0) peakLeft--;
-      dotCountLeft = 0;
-    }
-  } else {
-    if(++dotCountRight >= PEAK_FALL) { //fall rate 
-      if(peakRight > 0) peakRight--;
-      dotCountRight = 0;
-    }
+  Channel &c = channels[channel];
+  if(++c.dotCount >= PEAK_FALL) { //fall rate
+    if(c.peak > 0) c.peak--;
+    c.dotCount = 0;
   }
 }
 
@@ -382,6 +383,7 @@ void dropPeak(uint8_t channel) {
  */
 void averageReadings(uint8_t channel) {
 
+  Channel &c = channels[channel];
   uint16_t minLvl, maxLvl;
 
   // minLvl and maxLvl indicate the volume range over prior frames, used
@@ -390,26 +392,13 @@ void averageReadings(uint8_t channel) {
   // (e.g. at very low volume levels) the graph becomes super coarse
   // and 'jumpy'...so keep some minimum distance between them (this
   // also lets the graph go to zero when no sound is playing):
-  if(channel == 0) {
-    minLvl = maxLvl = volLeft[0];
-    for (int i = 1; i < SAMPLES; i++) {
-      if (volLeft[i] < minLvl) minLvl = volLeft[i];
-      else if (volLeft[i] > maxLvl) maxLvl = volLeft[i];
-    }
-    if ((maxLvl - minLvl) < TOP) maxLvl = 10;
-    
-    minLvlAvgLeft = (minLvlAvgLeft * 63 + minLvl) >> 6; // Dampen min/max levels
-    maxLvlAvgLeft = (maxLvlAvgLeft * 63 + maxLvl) >> 6; // (fake rolling average)
+  minLvl = maxLvl = c.vol[0];
+  for (int i = 1; i < SAMPLES; i++) {
+    if (c.vol[i] < minLvl) minLvl = c.vol[i];
+    else if (c.vol[i] > maxLvl) maxLvl = c.vol[i];
   }
+  if ((maxLvl - minLvl) < TOP) maxLvl = 10;
 
-  else {
-    minLvl = maxLvl = volRight[0];
-    for (int i = 1; i < SAMPLES; i++) {
-      if (volRight[i] < minLvl) minLvl = volRight[i];
-      else if (volRight[i] > maxLvl) maxLvl = volRight[i];
-    }
-    if ((maxLvl - minLvl) < TOP) maxLvl = 10;
-    minLvlAvgRight = (minLvlAvgRight * 63 + minLvl) >> 6; // Dampen min/max levels
-    maxLvlAvgRight = (maxLvlAvgRight * 63 + maxLvl) >> 6; // (fake rolling average)
-  }
+  c.minLvlAvg = (c.minLvlAvg * 63 + minLvl) >> 6; // Dampen min/max levels
+  c.maxLvlAvg = (c.maxLvlAvg * 63 + maxLvl) >> 6; // (fake rolling average)
 }

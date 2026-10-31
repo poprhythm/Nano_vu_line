@@ -27,7 +27,7 @@ void vu10() {
 
 void soundtun() {
 
-  int sampleLeft = abs(analogRead(LEFT_IN_PIN) - 512) * ((float)sensitivity / 512);
+  int sampleLeft = scaledAux(0);
   CRGB newcolourLeft = ColorFromPalette(currentPalette, constrain(sampleLeft, 0, 255), constrain(sampleLeft, 150, 255), LINEARBLEND);
   nblend(ledsLeft[0], newcolourLeft, 128);
   for (int i = N_PIXELS - 1; i > 0; i--) {
@@ -35,7 +35,7 @@ void soundtun() {
   }
 
   if (STEREO) {
-    int sampleRight = abs(analogRead(RIGHT_IN_PIN) - 512) * ((float)sensitivity / 512);
+    int sampleRight = scaledAux(1);
     CRGB newcolourRight = ColorFromPalette(currentPalette, constrain(sampleRight, 0, 255), constrain(sampleRight, 150, 255), LINEARBLEND);
     nblend(ledsRight[0], newcolourRight, 128);
     for (int i = N_PIXELS - 1; i > 0; i--) {
