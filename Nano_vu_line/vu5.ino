@@ -2,11 +2,13 @@
  * VU: Old-skool green and red from bottom or middle
  */
 
-void vu5(bool is_centered, uint8_t channel) {
+void vu5(bool is_centered, uint8_t channel, uint32_t peakColor, uint32_t bodyColor) {
 
   CRGB* leds;
   uint8_t *peak;      // Pointer variable declaration
   uint16_t height = auxReading(channel);
+  //const uint32_t peakColor = CRGB::MediumPurple;
+  //const uint32_t bodyColor = CRGB::MediumBlue;
 
   if(channel == 0) {
     leds = ledsLeft;    // Store address of peakLeft in peak, then use *peak to
@@ -29,12 +31,12 @@ void vu5(bool is_centered, uint8_t channel) {
         leds[N_PIXELS_HALF + i] = CRGB::Black;
       } else {
         if (i > N_PIXELS_HALF - (N_PIXELS_HALF / 3)){
-          leds[N_PIXELS_HALF - i - 1] = CRGB::Red;
-          leds[N_PIXELS_HALF + i] = CRGB::Red;
+          leds[N_PIXELS_HALF - i - 1] = peakColor;
+          leds[N_PIXELS_HALF + i] = peakColor;
         }
         else {
-          leds[N_PIXELS_HALF - i - 1] = CRGB::Green;
-          leds[N_PIXELS_HALF + i] = CRGB::Green;
+          leds[N_PIXELS_HALF - i - 1] = bodyColor;
+          leds[N_PIXELS_HALF + i] = bodyColor;
         }
       }
     }
@@ -42,11 +44,11 @@ void vu5(bool is_centered, uint8_t channel) {
     // Draw peak dot
     if (*peak > 0 && *peak <= N_PIXELS_HALF - 1) {
       if (*peak > N_PIXELS_HALF - (N_PIXELS_HALF / 3)){
-        leds[N_PIXELS_HALF - *peak - 1] = CRGB::Red;
-        leds[N_PIXELS_HALF + *peak] = CRGB::Red;
+        leds[N_PIXELS_HALF - *peak - 1] = peakColor;
+        leds[N_PIXELS_HALF + *peak] = peakColor;
       } else {
-        leds[N_PIXELS_HALF - *peak - 1] = CRGB::Green;
-        leds[N_PIXELS_HALF + *peak] = CRGB::Green;
+        leds[N_PIXELS_HALF - *peak - 1] = bodyColor;
+        leds[N_PIXELS_HALF + *peak] = bodyColor;
       }
     }
     
@@ -54,17 +56,17 @@ void vu5(bool is_centered, uint8_t channel) {
     // Color pixels based on old school green/red vu
     for (uint8_t i = 0; i < N_PIXELS; i++) {
       if (i >= height) leds[i] = CRGB::Black;
-      else if (i > N_PIXELS - (N_PIXELS / 3)) leds[i] = CRGB::Red;
-      else leds[i] = CRGB::Green;
+      else if (i > N_PIXELS - (N_PIXELS / 3)) leds[i] = peakColor;
+      else leds[i] = bodyColor;
     }
   
     // Draw peak dot
     if (*peak > 0 && *peak <= N_PIXELS - 1) {
       if (*peak > N_PIXELS - (N_PIXELS / 3)) {
-        leds[*peak] = CRGB::Red;
+        leds[*peak] = peakColor;
       }
       else {
-        leds[*peak] = CRGB::Green;
+        leds[*peak] = bodyColor;
       }
     }
   }

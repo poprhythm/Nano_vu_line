@@ -4,7 +4,7 @@
 
 void vu6(bool is_centered, uint8_t channel) {
 
-  const uint8_t SPEED = 10;
+  const uint8_t SHPEED = 10;
   static uint8_t hueOffset = 30;
 
   CRGB* leds;
@@ -23,7 +23,7 @@ void vu6(bool is_centered, uint8_t channel) {
   if(height > *peak)
     *peak = height; // Keep 'peak' dot at top
   
-  EVERY_N_MILLISECONDS(SPEED) {hueOffset++;}
+  EVERY_N_MILLISECONDS(SHPEED) {hueOffset++;}
 
   if(is_centered) {
     // Color pixels based on rainbow gradient

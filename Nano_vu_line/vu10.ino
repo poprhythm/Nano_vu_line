@@ -7,7 +7,7 @@ CRGBPalette16 targetPalette;
 
 void vu10() {
 
-  EVERY_N_SECONDS(5) { // Change the target palette to a random one every 5 seconds.
+  EVERY_N_SECONDS(10) { // Change the target palette to a random one every 5 seconds.
 
     for (int i = 0; i < 16; i++) {
       targetPalette[i] = CHSV(random8(), 255, 255);
