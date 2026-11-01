@@ -52,9 +52,3 @@ void ripple(boolean show_background) {
   copyLeftToRight();
   
 }
-
-int wrap(int rippleStep) {
-  if (rippleStep < 0) return N_PIXELS + rippleStep;
-  if (rippleStep > N_PIXELS - 1) return rippleStep - N_PIXELS;
-  return rippleStep;
-}

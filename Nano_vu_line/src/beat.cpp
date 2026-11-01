@@ -1,0 +1,47 @@
+#include "common.h"
+
+// Beat detector for one channel: call every frame, returns true on the frame a beat is found.
+// A beat is a rise of the short-term level above the longer-term average.
+bool beatDetected(uint8_t channel) {
+
+  const uint8_t BEAT_MARGIN = 10;       // Minimum rise above the average level to count as a beat
+  const uint16_t BEAT_GAP_MS = 150;     // Minimum time between beats
+  static uint16_t fast[2];              // Short average of the level
+  static uint16_t slow[2];              // 64 x the long average of the level
+  static uint32_t lastTick[2];
+  static uint32_t lastBeat[2];
+
+  trackPeak(channel);
+
+  uint32_t now = millis();
+  if (now - lastTick[channel] < 10) return false;
+  lastTick[channel] = now;
+
+  uint16_t peak = takePeak(channel);
+  uint16_t avg = slow[channel] >> 6;
+  fast[channel] = (fast[channel] * 3 + peak) >> 2;
+  slow[channel] += peak - avg;
+
+  if (fast[channel] > avg + (avg >> 2) + BEAT_MARGIN && now - lastBeat[channel] > BEAT_GAP_MS) {
+    lastBeat[channel] = now;
+    return true;
+  }
+  return false;
+}
+
+// Beat envelope for the standby patterns: jumps to 255 on a beat in either channel and decays
+// over about half a second. hit is set on the frame a beat is found.
+uint8_t beatSwell(bool &hit) {
+  static uint8_t swell = 0;
+
+  hit = false;
+  for (uint8_t c = 0; c < N_CHANNELS; c++) {
+    if (beatDetected(c)) hit = true;
+  }
+  if (hit) swell = 255;
+
+  EVERY_N_MILLISECONDS(10) {
+    swell = scale8(swell, 245);
+  }
+  return swell;
+}
