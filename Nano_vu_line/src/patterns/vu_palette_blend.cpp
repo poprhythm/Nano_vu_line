@@ -2,7 +2,12 @@
  * VU: Palette blending demo
  */
 
-void vu10() {
+#include "../common.h"
+#include "patterns.h"
+
+static void soundtun();
+
+void vuPaletteBlend() {
 
   EVERY_N_SECONDS(10) { // Change the target palette to a random one every 10 seconds.
     randomizeTargetPalette();
@@ -18,7 +23,7 @@ void vu10() {
   }
 }
 
-void soundtun() {
+static void soundtun() {
 
   for (uint8_t c = 0; c < N_CHANNELS; c++) {
     int sample = scaledAux(c);

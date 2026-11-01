@@ -2,6 +2,9 @@
  * Standby: Rainbow cycling around in clockwise direction
  */
 
+#include "../common.h"
+#include "patterns.h"
+
 void rainbow(uint8_t rate) {
   static uint8_t leftHue = 0;
   static uint8_t rightHue = 0;

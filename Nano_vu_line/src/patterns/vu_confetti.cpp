@@ -2,7 +2,10 @@
  * VU: Confetti - random sparkles that fade out, more of them the louder it gets
  */
 
-void vu13() {
+#include "../common.h"
+#include "patterns.h"
+
+void vuConfetti() {
 
   for (uint8_t c = 0; c < N_CHANNELS; c++) {
     trackPeak(c);

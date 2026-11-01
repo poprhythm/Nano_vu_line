@@ -2,7 +2,10 @@
  * VU: Beat pulse - a ring of colour bursts out from the middle on each beat
  */
 
-void vu12() {
+#include "../common.h"
+#include "patterns.h"
+
+void vuBeatPulse() {
 
   static bool beat[2];                  // A beat was found since the last tick
   static uint8_t pulse[2];              // Brightness of the ring, decays after a beat

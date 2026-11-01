@@ -2,6 +2,9 @@
  * Standby: Ripple with or without background
  */
 
+#include "../common.h"
+#include "patterns.h"
+
 void ripple(boolean show_background) {
 
   const float RIPPLE_FADE_RATE = 0.80;

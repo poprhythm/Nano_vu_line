@@ -1,5 +1,5 @@
 /*
- * Palette blending shared by the palette VU patterns (vu9, vu10)
+ * Palette blending shared by the palette VU patterns (Ocean Waves, Palette Blend)
  */
 
 #include "palette.h"

@@ -2,7 +2,10 @@
  * VU: Gravimeter - level bar with a white dot that falls under gravity and bounces
  */
 
-void vu11(uint8_t channel) {
+#include "../common.h"
+#include "patterns.h"
+
+void vuGravimeter(uint8_t channel) {
 
   const int16_t GRAVITY = 4;            // Per 10 ms tick, in 1/256 pixel units
   static int16_t pos[2];                // Dot height, in 1/256 pixels

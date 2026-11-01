@@ -9,26 +9,8 @@
 
 #include "config.h"
 #include "src/common.h"
-#include "src/bar_draw.h"
+#include "src/patterns/patterns.h"
 
-
-// func declarations for light effects
-void vu4(bool is_centered, uint8_t channel);
-void vu5(bool is_centered, uint8_t channel);
-void vu6(bool is_centered, uint8_t channel);
-void vu7(bool show_background);
-void vu8();
-void vu9();
-void vu10();
-void vu11(uint8_t channel);
-void vu12();
-void vu13();
-void pacifica();
-void balls();
-void juggle();
-void ripple(boolean show_background);
-void sinelon(uint8_t brightness = 255, bool reactToBeats = false, uint8_t speedPercent = 100);
-void rainbow(uint8_t rate);
 
 // Names for each light effect pattern, in the order of the switch in runPattern.
 // Names starting "VU:" react to audio and fall back to idle mode in silence.
@@ -230,58 +212,58 @@ void runPattern() {
   }
   switch (buttonPushCounter) {
     case 0:
-      forChannels([](uint8_t ch) { vu4(false, ch); });
+      forChannels([](uint8_t ch) { vuRainbow(false, ch); });
       break;
   
     case 1:
-      forChannels([](uint8_t ch) { vu4(true, ch); });
+      forChannels([](uint8_t ch) { vuRainbow(true, ch); });
       break;
   
     case 2:
-      forChannels([](uint8_t ch) { vu5(false, ch); });
+      forChannels([](uint8_t ch) { vuTwoTone(false, ch); });
       break;
   
     case 3:
-      forChannels([](uint8_t ch) { vu5(true, ch); });
+      forChannels([](uint8_t ch) { vuTwoTone(true, ch); });
       break;
   
     case 4:
-      forChannels([](uint8_t ch) { vu6(false, ch); });
+      forChannels([](uint8_t ch) { vuHueCycle(false, ch); });
       break;
       
     case 5:
-      vu7(true);
+      vuRipple(true);
       copyLeftToRight();
       break;
   
     case 6:
-      vu8();
+      vuShatter();
       copyLeftToRight();
       break;
   
     case 7:
-      vu9();
+      vuOceanWaves();
       break;
   
     case 8:
-      vu10();
+      vuPaletteBlend();
       break;
     
     case 9:
-      vu7(false);
+      vuRipple(false);
       copyLeftToRight();
       break;
   
     case 10:
-      forChannels(vu11);
+      forChannels(vuGravimeter);
       break;
 
     case 11:
-      vu12();
+      vuBeatPulse();
       break;
 
     case 12:
-      vu13();
+      vuConfetti();
       break;
 
     case 13:
@@ -289,7 +271,7 @@ void runPattern() {
       break;
   
     case 14:
-      balls();
+      bounce();
       break;
   
     case 15:

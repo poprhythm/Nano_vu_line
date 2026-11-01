@@ -2,7 +2,10 @@
  * VU: Hue cycling, three bars (shatter, mono)
  */
 
-void vu8() {
+#include "../common.h"
+#include "patterns.h"
+
+void vuShatter() {
   const uint8_t DRAW_MAX = 30;
   const uint8_t SEGMENTS = 3;
   

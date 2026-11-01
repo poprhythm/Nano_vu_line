@@ -2,6 +2,9 @@
  * Standby: Several colored dots, weaving in and out of sync with each other
  */
 
+#include "../common.h"
+#include "patterns.h"
+
 const uint8_t FADE_RATE = 2; // How long should the trails be. Very low value = longer trails.
 
 void juggle() { 

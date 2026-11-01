@@ -1,15 +1,21 @@
 /*
  * VU: Ripple (mono) with or without background
  */
- 
-int rippleStep = -1;
-int peakspersec = 0;
-int peakcount = 0;
-unsigned int sampleavg;
-uint8_t rippleHue = 0;
-uint8_t bgcol = 0;
 
-void vu7(boolean show_background) {
+#include "../common.h"
+#include "patterns.h"
+ 
+static int rippleStep = -1;
+static int peakspersec = 0;
+static int peakcount = 0;
+static unsigned int sampleavg;
+static uint8_t rippleHue = 0;
+static uint8_t bgcol = 0;
+
+static void soundmems();
+static void ripple3(bool show_background);
+
+void vuRipple(boolean show_background) {
   
   EVERY_N_MILLISECONDS(1000) {
     peakspersec = peakcount; // Count the peaks per second. This value will become the foreground rippleHue.
@@ -24,7 +30,7 @@ void vu7(boolean show_background) {
   
 }
 
-void soundmems() {
+static void soundmems() {
   
   static int samplecount;
   static unsigned long oldtime;
@@ -46,7 +52,7 @@ void soundmems() {
   }
 }
 
-void ripple3(bool show_background) {
+static void ripple3(bool show_background) {
 
   const uint8_t MAX_STEPS = 16;
   static int center = 0;

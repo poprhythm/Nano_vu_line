@@ -2,6 +2,9 @@
  * Standby: A colored dot sweeping back and forth, with fading trails
  */
 
+#include "../common.h"
+#include "patterns.h"
+
 void sinelon(uint8_t brightness, bool reactToBeats, uint8_t speedPercent) {
 
   const uint8_t THIS_BEAT = 23;

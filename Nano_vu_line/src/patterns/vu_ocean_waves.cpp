@@ -2,7 +2,12 @@
  * VU: Ocean waves (stereo)
  */
 
-void vu9() {
+#include "../common.h"
+#include "patterns.h"
+
+static void sndwave();
+
+void vuOceanWaves() {
   // Start from the ocean palette whenever we switch to this pattern, then drift away from it
   static uint32_t lastCall = 0;
   if (millis() - lastCall > 200) {
@@ -31,7 +36,7 @@ void vu9() {
 
 }
 
-void sndwave() {
+static void sndwave() {
 
   int sampleLeft = scaledAux(0);
 

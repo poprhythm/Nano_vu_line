@@ -2,10 +2,13 @@
  * Standby: Three balls bouncing under gravity
  */
 
+#include "../common.h"
+#include "patterns.h"
+
 // Ball colours: light cyan, light magenta, white (kept in flash)
 const uint32_t BALL_COLORS[] PROGMEM = { 0x55FFFF, 0xFF55FF, 0xFFFFFF };
 
-void balls() {
+void bounce() {
 
   const float H0 = 0.5;
   const int NUM_BALLS = 3;

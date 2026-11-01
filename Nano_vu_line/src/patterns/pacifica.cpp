@@ -3,6 +3,9 @@
  * Adapted from the FastLED Pacifica example (Mark Kriegsman, Mary Corey March; public domain)
  */
 
+#include "../common.h"
+#include "patterns.h"
+
 // Kept in flash: as RAM palettes these would cost 144 bytes
 const TProgmemRGBPalette16 pacifica_palette_1 PROGMEM = {
   0x000507, 0x000409, 0x00030B, 0x00030D, 0x000210, 0x000212, 0x000114, 0x000117,
@@ -15,7 +18,7 @@ const TProgmemRGBPalette16 pacifica_palette_3 PROGMEM = {
   0x000E39, 0x001040, 0x001450, 0x001860, 0x001C70, 0x002080, 0x1040BF, 0x2060FF };
 
 // Add one layer of waves into the LED array
-void pacificaLayer(const TProgmemRGBPalette16& p, uint16_t cistart, uint16_t wavescale, uint8_t bri, uint16_t ioff) {
+static void pacificaLayer(const TProgmemRGBPalette16& p, uint16_t cistart, uint16_t wavescale, uint8_t bri, uint16_t ioff) {
   uint16_t ci = cistart;
   uint16_t waveangle = ioff;
   uint16_t wavescale_half = (wavescale / 2) + 20;
@@ -31,7 +34,7 @@ void pacificaLayer(const TProgmemRGBPalette16& p, uint16_t cistart, uint16_t wav
 }
 
 // Add extra 'white' to areas where the four layers of light have lined up brightly
-void pacificaWhitecaps(uint8_t swell) {
+static void pacificaWhitecaps(uint8_t swell) {
   uint8_t basethreshold = beatsin8(9, 55, 65) - scale8(swell, 35); // Lower threshold = more whitecaps
   uint8_t wave = beat8(7);
 
@@ -48,7 +51,7 @@ void pacificaWhitecaps(uint8_t swell) {
 }
 
 // Deepen the blues and greens
-void pacificaDeepenColors() {
+static void pacificaDeepenColors() {
   for (uint16_t i = 0; i < N_PIXELS; i++) {
     ledsLeft[i].blue = scale8(ledsLeft[i].blue, 145);
     ledsLeft[i].green = scale8(ledsLeft[i].green, 200);
