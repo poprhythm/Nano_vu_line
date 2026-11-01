@@ -77,8 +77,8 @@ void ripple3(bool show_background) {
     break;
 
   default: // Middle of the ripples.
-    ledsLeft[(center + rippleStep + N_PIXELS) % N_PIXELS] += CHSV(rippleHue, 255, 255 / rippleStep * 2); // Simple wrap from Marc Miller.
-    ledsLeft[(center - rippleStep + N_PIXELS) % N_PIXELS] += CHSV(rippleHue, 255, 255 / rippleStep * 2);
+    ledsLeft[wrap(center + rippleStep)] += CHSV(rippleHue, 255, 255 / rippleStep * 2);
+    ledsLeft[wrap(center - rippleStep)] += CHSV(rippleHue, 255, 255 / rippleStep * 2);
     rippleStep++; // Next step.
     break;
   }

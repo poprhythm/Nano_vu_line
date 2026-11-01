@@ -21,15 +21,7 @@ void sinelon(uint8_t brightness, bool reactToBeats) {
   int pos2 = beatsin16(THAT_BEAT, 0, N_PIXELS - 1);
   int mid = (pos1 + pos2) / 2;
   ledsLeft[mid] += CHSV(myhue, 255, brightness);
-  if (swell) {
-    CHSV glow(myhue, 255, scale8(swell, brightness) / 2);
-    if (mid > 0) ledsLeft[mid - 1] += glow;
-    if (mid < N_PIXELS - 1) ledsLeft[mid + 1] += glow;
-  }
-  EVERY_N_MILLISECONDS(10) {
-    myhue++;
-  }
-  
+  if (swell) addGlow(mid, CHSV(myhue, 255, scale8(swell, brightness) / 2));
   // Copy left LED array into right LED array
   copyLeftToRight();
   

@@ -25,14 +25,13 @@
 # define TOP (N_PIXELS + 2)         // Allow dot to go slightly off scale [(N_PIXELS + 2)]
 # define PEAK_FALL 5                // Rate of peak falling dot [20]
 # define N_PIXELS_HALF (N_PIXELS / 2)
-# define N_PATTERNS 20            // Number of light effect patterns (must match patternNames and the switch in runPattern)
-# define N_VU_PATTERNS 13          // Patterns 0..N_VU_PATTERNS-1 react to audio and fall back to idle mode in silence
 # define IDLE_THRESHOLD 30          // Signal swing (ADC counts) above which we count it as sound; silence reads ~9-13, music 100+ [30]
 # define IDLE_TIMEOUT 15            // Seconds of silence before the VU patterns switch to the idle pattern [15]
 # define IDLE_BRIGHTNESS 40         // Peak brightness (0-255) of the idle pattern [40]
 # define IDLE_PULSE_BPM 15          // Pulses per minute of the idle pattern's brightness [15]
 # define PATTERN_TIME 10            // Seconds to show eaach pattern on auto [10]
 # define STEREO true                // If true, L&R channels are independent. If false, both L&R outputs display same data from L audio channel [true]
+# define N_CHANNELS (STEREO ? 2 : 1) // Number of channels with their own audio input
 
 
 // Per-channel audio analysis state (index 0 = left, 1 = right)
@@ -54,8 +53,13 @@ CRGB ledsRight[N_PIXELS];
 uint8_t myhue = 0;
 
 // func declarations for light effects
+// Bar drawing shared by vu4/vu5/vu6 (declared here since Arduino can't generate prototypes for function pointer parameters)
+void paintByPosition(CRGB* leds, bool centered, CRGB (*colorAt)(uint8_t pos, uint8_t numPixels));
+void drawVuBar(uint8_t channel, bool centered, bool halfScaleCentered,
+               void (*paint)(CRGB* leds, bool centered),
+               CRGB (*peakColor)(uint8_t pos, bool centered));
 void vu4(bool is_centered, uint8_t channel);
-void vu5(bool is_centered, uint8_t channel, uint32_t peakColor, uint32_t bodyColor);
+void vu5(bool is_centered, uint8_t channel);
 void vu6(bool is_centered, uint8_t channel);
 void vu7(bool show_background);
 void vu8();
@@ -76,36 +80,36 @@ void ripple(boolean show_background);
 void sinelon(uint8_t brightness = 255, bool reactToBeats = false);
 void rainbow(uint8_t rate);
 
-// names for each light effect pattern
-const char patternName_0 [] PROGMEM = "VU: Rainbow";
-const char patternName_1 [] PROGMEM = "VU: Rainbow Mid";
-const char patternName_2 [] PROGMEM = "VU: Two Tone";
-const char patternName_3 [] PROGMEM = "VU: Two Tone Mid";
-const char patternName_4 [] PROGMEM = "VU: Hue Cycle";
-const char patternName_5 [] PROGMEM = "VU: Ripple Lt";
-const char patternName_6 [] PROGMEM = "VU: Shatter";
-const char patternName_7 [] PROGMEM = "VU: Ocean Waves";
-const char patternName_8 [] PROGMEM = "VU: Blend";
-const char patternName_9 [] PROGMEM = "VU: Ripple";
-const char patternName_10[] PROGMEM = "VU: Gravimeter";
-const char patternName_11[] PROGMEM = "VU: Beat Pulse";
-const char patternName_12[] PROGMEM = "VU: Confetti";
-const char patternName_13[] PROGMEM = "Sinelon";
-const char patternName_14[] PROGMEM = "Bounce";
-const char patternName_15[] PROGMEM = "Juggle";
-const char patternName_16[] PROGMEM = "Rainbow Fast";
-const char patternName_17[] PROGMEM = "Ripple";
-const char patternName_18[] PROGMEM = "Rainbow";
-const char patternName_19[] PROGMEM = "Pacifica";
-
-// store them in a pattern
-const char *const patternNames[] PROGMEM = {
-  patternName_0, patternName_1, patternName_2, patternName_3,
-  patternName_4, patternName_5, patternName_6, patternName_7,
-  patternName_8, patternName_9, patternName_10, patternName_11,
-  patternName_12, patternName_13, patternName_14, patternName_15,
-  patternName_16, patternName_17, patternName_18, patternName_19
+// Names for each light effect pattern, in the order of the switch in runPattern.
+// Names starting "VU:" react to audio and fall back to idle mode in silence.
+#define PATTERN_NAME_LEN 17         // Longest name (16 chars, the LCD width) plus the terminator
+const char patternNames[][PATTERN_NAME_LEN] PROGMEM = {
+  "VU: Rainbow",
+  "VU: Rainbow Mid",
+  "VU: Two Tone",
+  "VU: Two Tone Mid",
+  "VU: Hue Cycle",
+  "VU: Ripple Lt",
+  "VU: Shatter",
+  "VU: Ocean Waves",
+  "VU: Blend",
+  "VU: Ripple",
+  "VU: Gravimeter",
+  "VU: Beat Pulse",
+  "VU: Confetti",
+  "Sinelon",
+  "Bounce",
+  "Juggle",
+  "Rainbow Fast",
+  "Ripple",
+  "Rainbow",
+  "Pacifica"
 };
+#define N_PATTERNS ((int)(sizeof(patternNames) / sizeof(patternNames[0])))
+
+bool isVuPattern(int pattern) {
+  return strncmp_P("VU:", patternNames[pattern], 3) == 0;
+}
 
 // --------------------
 // --- Button Stuff ---
@@ -186,6 +190,9 @@ void setup() {
 void loop() {
   handleInput();
   updateIdle();
+  EVERY_N_MILLISECONDS(10) {
+    myhue++;                          // Shared slowly cycling hue for the standby patterns
+  }
   runPattern();
   FastLED.show();
   updateDisplay();
@@ -261,14 +268,13 @@ void updateIdle() {
 
 // Draw a per-channel pattern: both channels if STEREO, otherwise mirror the left one
 void forChannels(void (*draw)(uint8_t)) {
-  draw(0);
-  if (STEREO) draw(1);
-  else copyLeftToRight();
+  for (uint8_t c = 0; c < N_CHANNELS; c++) draw(c);
+  mirrorIfMono();
 }
 
 // Run selected pattern
 void runPattern() {
-  if (idle && buttonPushCounter < N_VU_PATTERNS) {
+  if (idle && isVuPattern(buttonPushCounter)) {
     // Phase offset 192 starts each pulse at zero, rises to IDLE_BRIGHTNESS and falls back
     sinelon(beatsin8(IDLE_PULSE_BPM, 0, IDLE_BRIGHTNESS, 0, 192));
     return;
@@ -283,11 +289,11 @@ void runPattern() {
       break;
   
     case 2:
-      forChannels([](uint8_t ch) { vu5(false, ch, CRGB::MediumPurple, CRGB::MediumBlue); });
+      forChannels([](uint8_t ch) { vu5(false, ch); });
       break;
   
     case 3:
-      forChannels([](uint8_t ch) { vu5(true, ch, CRGB::MediumPurple, CRGB::MediumBlue); });
+      forChannels([](uint8_t ch) { vu5(true, ch); });
       break;
   
     case 4:
@@ -372,7 +378,7 @@ void updateDisplay() {
 
   // Get the pattern name out of the progmem
   char name[17];
-  strcpy_P(name, (char *)pgm_read_word(&(patternNames[displayedPattern])));
+  strcpy_P(name, patternNames[displayedPattern]);
 
   // Each row is built as a full 16 chars so we can overwrite without clearing the LCD
   char row[17];
@@ -436,6 +442,17 @@ void copyLeftToRight() {
   for (uint8_t i = 0; i < N_PIXELS; i++) {
     ledsRight[i] = ledsLeft[i];
   }
+}
+
+// After drawing the left strip: if not STEREO, show the same on the right
+void mirrorIfMono() {
+  if (!STEREO) copyLeftToRight();
+}
+
+// Add a colour to the pixels either side of pos on the left strip (clipped at the ends)
+void addGlow(uint8_t pos, CRGB color) {
+  if (pos > 0) ledsLeft[pos - 1] += color;
+  if (pos < N_PIXELS - 1) ledsLeft[pos + 1] += color;
 }
 
 // Keep the channel's peak dot at the highest level seen

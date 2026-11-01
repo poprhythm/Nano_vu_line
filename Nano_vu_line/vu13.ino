@@ -4,15 +4,12 @@
 
 void vu13() {
 
-  const uint8_t nChannels = STEREO ? 2 : 1;
-
-  for (uint8_t c = 0; c < nChannels; c++) {
+  for (uint8_t c = 0; c < N_CHANNELS; c++) {
     trackPeak(c);
   }
 
   EVERY_N_MILLISECONDS(15) {
-    myhue++;
-    for (uint8_t c = 0; c < nChannels; c++) {
+    for (uint8_t c = 0; c < N_CHANNELS; c++) {
       CRGB* leds = channels[c].leds;
       fadeToBlackBy(leds, N_PIXELS, 20);
 
@@ -23,6 +20,6 @@ void vu13() {
         leds[random8(N_PIXELS)] = CHSV(myhue + random8(64), 255, 255);
       }
     }
-    if (!STEREO) copyLeftToRight();
+    mirrorIfMono();
   }
 }

@@ -2,21 +2,14 @@
  * VU: Palette blending demo
  */
 
-CRGBPalette16 currentPalette;
-CRGBPalette16 targetPalette;
-
 void vu10() {
 
-  EVERY_N_SECONDS(10) { // Change the target palette to a random one every 5 seconds.
-
-    for (int i = 0; i < 16; i++) {
-      targetPalette[i] = CHSV(random8(), 255, 255);
-    }
+  EVERY_N_SECONDS(10) { // Change the target palette to a random one every 10 seconds.
+    randomizeTargetPalette();
   }
 
   EVERY_N_MILLISECONDS(100) {
-    uint8_t maxChanges = 24;
-    nblendPaletteTowardPalette(currentPalette, targetPalette, maxChanges); // AWESOME palette blending capability.
+    blendPalette();
   }
 
   EVERY_N_MILLISECONDS(20) { // FastLED based non-blocking delay to update/display the sequence.
@@ -27,23 +20,15 @@ void vu10() {
 
 void soundtun() {
 
-  int sampleLeft = scaledAux(0);
-  CRGB newcolourLeft = ColorFromPalette(currentPalette, constrain(sampleLeft, 0, 255), constrain(sampleLeft, 150, 255), LINEARBLEND);
-  nblend(ledsLeft[0], newcolourLeft, 128);
-  for (int i = N_PIXELS - 1; i > 0; i--) {
-    ledsLeft[i] = ledsLeft[i - 1];
-  }
-
-  if (STEREO) {
-    int sampleRight = scaledAux(1);
-    CRGB newcolourRight = ColorFromPalette(currentPalette, constrain(sampleRight, 0, 255), constrain(sampleRight, 150, 255), LINEARBLEND);
-    nblend(ledsRight[0], newcolourRight, 128);
+  for (uint8_t c = 0; c < N_CHANNELS; c++) {
+    int sample = scaledAux(c);
+    CRGB newcolour = ColorFromPalette(currentPalette, constrain(sample, 0, 255), constrain(sample, 150, 255), LINEARBLEND);
+    CRGB* leds = channels[c].leds;
+    nblend(leds[0], newcolour, 128);
     for (int i = N_PIXELS - 1; i > 0; i--) {
-      ledsRight[i] = ledsRight[i - 1];
+      leds[i] = leds[i - 1];
     }
   }
-  else {
-    copyLeftToRight();
-  }
+  mirrorIfMono();
 
 }

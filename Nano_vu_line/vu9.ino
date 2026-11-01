@@ -3,16 +3,20 @@
  */
 
 void vu9() {
-  currentPalette = OceanColors_p; // Initial palette.
+  // Start from the ocean palette whenever we switch to this pattern, then drift away from it
+  static uint32_t lastCall = 0;
+  if (millis() - lastCall > 200) {
+    currentPalette = OceanColors_p;
+    targetPalette = OceanColors_p;
+  }
+  lastCall = millis();
+
   EVERY_N_SECONDS(5) { // Change the palette every 5 seconds.
-    for (int i = 0; i < 16; i++) {
-      targetPalette[i] = CHSV(random8(), 255, 255);
-    }
+    randomizeTargetPalette();
   }
 
   EVERY_N_MILLISECONDS(100) { // Palette blending capability once they do change.
-    uint8_t maxChanges = 24;
-    nblendPaletteTowardPalette(currentPalette, targetPalette, maxChanges);
+    blendPalette();
   }
 
   EVERY_N_MILLIS_I(thistimer, 20) { // For fun, let's make the animation have a variable rate.

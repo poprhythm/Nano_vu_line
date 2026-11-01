@@ -11,9 +11,6 @@ void ripple(boolean show_background) {
   static int rippleStep = -1;
 
   // -- fill background --
-  EVERY_N_MILLISECONDS(10) {
-    myhue++;
-  }
   if (show_background) {
     fill_solid(ledsLeft, N_PIXELS, CHSV(myhue, 255, 128));
   } else {

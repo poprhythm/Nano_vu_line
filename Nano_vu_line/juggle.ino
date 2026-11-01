@@ -21,11 +21,7 @@ void juggle() {
   for (int i = 0; i < NUM_DOTS; i++) {
     uint8_t p = beatsin16(basebeat + i + NUM_DOTS, 0, N_PIXELS - 1);
     ledsLeft[p] |= CHSV(curhue, 255, 255);
-    if (swell) {
-      CHSV glow(curhue, 255, swell / 2);
-      if (p > 0) ledsLeft[p - 1] |= glow;
-      if (p < N_PIXELS - 1) ledsLeft[p + 1] |= glow;
-    }
+    if (swell) addGlow(p, CHSV(curhue, 255, swell / 2));
     curhue += HUE_INC;
   }
 

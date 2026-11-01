@@ -36,8 +36,10 @@ bool beatDetected(uint8_t channel) {
 uint8_t beatSwell(bool &hit) {
   static uint8_t swell = 0;
 
-  hit = beatDetected(0);
-  if (STEREO && beatDetected(1)) hit = true;
+  hit = false;
+  for (uint8_t c = 0; c < N_CHANNELS; c++) {
+    if (beatDetected(c)) hit = true;
+  }
   if (hit) swell = 255;
 
   EVERY_N_MILLISECONDS(10) {
@@ -52,14 +54,13 @@ void vu12() {
   static uint8_t pulse[2];              // Brightness of the ring, decays after a beat
   static uint8_t radius[2];             // Pixels from the middle the ring has reached
   static uint8_t hue[2];
-  const uint8_t nChannels = STEREO ? 2 : 1;
 
-  for (uint8_t c = 0; c < nChannels; c++) {
+  for (uint8_t c = 0; c < N_CHANNELS; c++) {
     if (beatDetected(c)) beat[c] = true;
   }
 
   EVERY_N_MILLISECONDS(10) {
-    for (uint8_t c = 0; c < nChannels; c++) {
+    for (uint8_t c = 0; c < N_CHANNELS; c++) {
       if (beat[c]) {
         beat[c] = false;
         pulse[c] = 255;
@@ -76,6 +77,6 @@ void vu12() {
         setMirrored(leds, i, CHSV(hue[c] + i * 4, 255, scale8(pulse[c], 255 - i * 8)));
       }
     }
-    if (!STEREO) copyLeftToRight();
+    mirrorIfMono();
   }
 }
