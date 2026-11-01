@@ -25,8 +25,8 @@
 # define TOP (N_PIXELS + 2)         // Allow dot to go slightly off scale [(N_PIXELS + 2)]
 # define PEAK_FALL 5                // Rate of peak falling dot [20]
 # define N_PIXELS_HALF (N_PIXELS / 2)
-# define N_PATTERNS 16            // Number of light effect patterns (must match patternNames and the switch in runPattern)
-# define N_VU_PATTERNS 10          // Patterns 0..N_VU_PATTERNS-1 react to audio and fall back to idle mode in silence
+# define N_PATTERNS 20            // Number of light effect patterns (must match patternNames and the switch in runPattern)
+# define N_VU_PATTERNS 13          // Patterns 0..N_VU_PATTERNS-1 react to audio and fall back to idle mode in silence
 # define IDLE_THRESHOLD 30          // Signal swing (ADC counts) above which we count it as sound; silence reads ~9-13, music 100+ [30]
 # define IDLE_TIMEOUT 15            // Seconds of silence before the VU patterns switch to the idle pattern [15]
 # define IDLE_BRIGHTNESS 40         // Peak brightness (0-255) of the idle pattern [40]
@@ -61,6 +61,14 @@ void vu7(bool show_background);
 void vu8();
 void vu9();
 void vu10();
+void vu11(uint8_t channel);
+void vu12();
+void vu13();
+void pacifica();
+bool beatDetected(uint8_t channel);
+void trackPeak(uint8_t channel);
+uint16_t takePeak(uint8_t channel);
+int applySensitivity(int n);
 void balls();
 void juggle();
 void ripple(boolean show_background);
@@ -78,19 +86,24 @@ const char patternName_6 [] PROGMEM = "VU: Shatter";
 const char patternName_7 [] PROGMEM = "VU: Ocean Waves";
 const char patternName_8 [] PROGMEM = "VU: Blend";
 const char patternName_9 [] PROGMEM = "VU: Ripple";
-const char patternName_10[] PROGMEM = "Sinelon";
-const char patternName_11[] PROGMEM = "Bounce";
-const char patternName_12[] PROGMEM = "Juggle";
-const char patternName_13[] PROGMEM = "Rainbow Fast";
-const char patternName_14[] PROGMEM = "Ripple";
-const char patternName_15[] PROGMEM = "Rainbow";
+const char patternName_10[] PROGMEM = "VU: Gravimeter";
+const char patternName_11[] PROGMEM = "VU: Beat Pulse";
+const char patternName_12[] PROGMEM = "VU: Confetti";
+const char patternName_13[] PROGMEM = "Sinelon";
+const char patternName_14[] PROGMEM = "Bounce";
+const char patternName_15[] PROGMEM = "Juggle";
+const char patternName_16[] PROGMEM = "Rainbow Fast";
+const char patternName_17[] PROGMEM = "Ripple";
+const char patternName_18[] PROGMEM = "Rainbow";
+const char patternName_19[] PROGMEM = "Pacifica";
 
 // store them in a pattern
 const char *const patternNames[] PROGMEM = {
   patternName_0, patternName_1, patternName_2, patternName_3,
   patternName_4, patternName_5, patternName_6, patternName_7,
   patternName_8, patternName_9, patternName_10, patternName_11,
-  patternName_12, patternName_13, patternName_14, patternName_15
+  patternName_12, patternName_13, patternName_14, patternName_15,
+  patternName_16, patternName_17, patternName_18, patternName_19
 };
 
 // --------------------
@@ -304,27 +317,43 @@ void runPattern() {
       break;
   
     case 10:
+      forChannels(vu11);
+      break;
+
+    case 11:
+      vu12();
+      break;
+
+    case 12:
+      vu13();
+      break;
+
+    case 13:
       sinelon();
       break;
   
-    case 11:
+    case 14:
       balls();
       break;
   
-    case 12:
+    case 15:
       juggle();
       break;
   
-    case 13:
+    case 16:
       rainbow(10);
       break;
   
-    case 14:
+    case 17:
       ripple(true);
       break;
   
-    case 15:
+    case 18:
       rainbow(1);
+      break;
+
+    case 19:
+      pacifica();
       break;
   }
 }
@@ -420,9 +449,31 @@ void setMirrored(CRGB* leds, uint8_t i, CRGB color) {
   leds[N_PIXELS_HALF + i] = color;
 }
 
-// Raw reading scaled by the sensitivity setting (higher = more sensitive)
+// Scale a raw level by the sensitivity setting (higher = more sensitive)
+int applySensitivity(int n) {
+  return ((long)n * sensitivity) >> 9;
+}
+
+// Raw reading scaled by the sensitivity setting
 int scaledAux(uint8_t channel) {
-  return ((long)auxRead(channel) * sensitivity) >> 9;
+  return applySensitivity(auxRead(channel));
+}
+
+// Running peak of the raw level per channel, for patterns that react on a short timer
+// (an AC signal crosses zero, so single samples under-read). Call trackPeak every frame
+// and takePeak when the timer fires; takePeak resets it. Only one pattern should use
+// this at a time.
+uint16_t peaks[2];
+
+void trackPeak(uint8_t channel) {
+  uint16_t level = auxRead(channel);   // max() is a macro, so read the ADC once up front
+  if (level > peaks[channel]) peaks[channel] = level;
+}
+
+uint16_t takePeak(uint8_t channel) {
+  uint16_t peak = peaks[channel];
+  peaks[channel] = 0;
+  return peak;
 }
 
 /*
