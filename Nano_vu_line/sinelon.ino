@@ -2,7 +2,7 @@
  * Standby: A colored dot sweeping back and forth, with fading trails
  */
 
-void sinelon() {
+void sinelon(uint8_t brightness) {
 
   const uint8_t THIS_BEAT = 23;
   const uint8_t THAT_BEAT = 28;
@@ -11,7 +11,7 @@ void sinelon() {
   fadeToBlackBy(ledsLeft, N_PIXELS, THIS_FADE);
   int pos1 = beatsin16(THIS_BEAT, 0, N_PIXELS - 1);
   int pos2 = beatsin16(THAT_BEAT, 0, N_PIXELS - 1);
-  ledsLeft[(pos1 + pos2) / 2] += CHSV(myhue, 255, 255);
+  ledsLeft[(pos1 + pos2) / 2] += CHSV(myhue, 255, brightness);
   EVERY_N_MILLISECONDS(10) {
     myhue++;
   }

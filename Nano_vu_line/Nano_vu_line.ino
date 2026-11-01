@@ -26,6 +26,11 @@
 # define PEAK_FALL 5                // Rate of peak falling dot [20]
 # define N_PIXELS_HALF (N_PIXELS / 2)
 # define N_PATTERNS 16            // Number of light effect patterns (must match patternNames and the switch in runPattern)
+# define N_VU_PATTERNS 10          // Patterns 0..N_VU_PATTERNS-1 react to audio and fall back to idle mode in silence
+# define IDLE_THRESHOLD 30          // Signal swing (ADC counts) above which we count it as sound; silence reads ~9-13, music 100+ [30]
+# define IDLE_TIMEOUT 15            // Seconds of silence before the VU patterns switch to the idle pattern [15]
+# define IDLE_BRIGHTNESS 40         // Peak brightness (0-255) of the idle pattern [40]
+# define IDLE_PULSE_BPM 15          // Pulses per minute of the idle pattern's brightness [15]
 # define PATTERN_TIME 10            // Seconds to show eaach pattern on auto [10]
 # define STEREO true                // If true, L&R channels are independent. If false, both L&R outputs display same data from L audio channel [true]
 
@@ -59,7 +64,7 @@ void vu10();
 void balls();
 void juggle();
 void ripple(boolean show_background);
-void sinelon();
+void sinelon(uint8_t brightness = 255);
 void rainbow(uint8_t rate);
 
 // names for each light effect pattern
@@ -166,6 +171,7 @@ void setup() {
 
 void loop() {
   handleInput();
+  updateIdle();
   runPattern();
   FastLED.show();
   updateDisplay();
@@ -210,6 +216,35 @@ void handleInput() {
   }
 }
 
+// Watch both inputs for sound; idle is set after IDLE_TIMEOUT seconds of silence.
+// Sound is the swing (max - min) over 100 ms windows, so a DC offset on the input doesn't count.
+bool idle = false;
+void updateIdle() {
+  static uint16_t lo[2] = {1023, 1023};
+  static uint16_t hi[2] = {0, 0};
+  static uint8_t loudWindows = 0;       // Consecutive windows with sound
+  static uint32_t lastSound = millis();
+
+  for (uint8_t ch = 0; ch < 2; ch++) {
+    uint16_t v = analogRead(ch == 0 ? LEFT_IN_PIN : RIGHT_IN_PIN);
+    lo[ch] = min(lo[ch], v);
+    hi[ch] = max(hi[ch], v);
+  }
+
+  EVERY_N_MILLISECONDS(100) {
+    uint16_t swingL = hi[0] - lo[0];
+    uint16_t swingR = hi[1] - lo[1];
+    lo[0] = lo[1] = 1023;
+    hi[0] = hi[1] = 0;
+    bool loud = max(swingL, swingR) > IDLE_THRESHOLD;
+    loudWindows = loud ? min(loudWindows + 1, 255) : 0;
+    // Staying awake takes any sound, but waking from idle takes 3 windows so a pop doesn't end it
+    if (loud && (!idle || loudWindows >= 3)) lastSound = millis();
+  }
+
+  idle = (millis() - lastSound) >= (uint32_t)IDLE_TIMEOUT * 1000UL;
+}
+
 // Draw a per-channel pattern: both channels if STEREO, otherwise mirror the left one
 void forChannels(void (*draw)(uint8_t)) {
   draw(0);
@@ -219,6 +254,11 @@ void forChannels(void (*draw)(uint8_t)) {
 
 // Run selected pattern
 void runPattern() {
+  if (idle && buttonPushCounter < N_VU_PATTERNS) {
+    // Phase offset 192 starts each pulse at zero, rises to IDLE_BRIGHTNESS and falls back
+    sinelon(beatsin8(IDLE_PULSE_BPM, 0, IDLE_BRIGHTNESS, 0, 192));
+    return;
+  }
   switch (buttonPushCounter) {
     case 0:
       forChannels([](uint8_t ch) { vu4(false, ch); });
