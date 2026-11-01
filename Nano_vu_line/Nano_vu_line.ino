@@ -66,13 +66,14 @@ void vu12();
 void vu13();
 void pacifica();
 bool beatDetected(uint8_t channel);
+uint8_t beatSwell(bool &hit);
 void trackPeak(uint8_t channel);
 uint16_t takePeak(uint8_t channel);
 int applySensitivity(int n);
 void balls();
 void juggle();
 void ripple(boolean show_background);
-void sinelon(uint8_t brightness = 255);
+void sinelon(uint8_t brightness = 255, bool reactToBeats = false);
 void rainbow(uint8_t rate);
 
 // names for each light effect pattern
@@ -329,7 +330,7 @@ void runPattern() {
       break;
 
     case 13:
-      sinelon();
+      sinelon(255, true);
       break;
   
     case 14:

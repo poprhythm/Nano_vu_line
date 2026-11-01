@@ -31,6 +31,21 @@ bool beatDetected(uint8_t channel) {
   return false;
 }
 
+// Beat envelope for the standby patterns: jumps to 255 on a beat in either channel and decays
+// over about half a second. hit is set on the frame a beat is found.
+uint8_t beatSwell(bool &hit) {
+  static uint8_t swell = 0;
+
+  hit = beatDetected(0);
+  if (STEREO && beatDetected(1)) hit = true;
+  if (hit) swell = 255;
+
+  EVERY_N_MILLISECONDS(10) {
+    swell = scale8(swell, 245);
+  }
+  return swell;
+}
+
 void vu12() {
 
   static bool beat[2];                  // A beat was found since the last tick

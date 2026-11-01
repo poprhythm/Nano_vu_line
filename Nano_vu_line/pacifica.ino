@@ -59,14 +59,9 @@ void pacificaDeepenColors() {
 void pacifica() {
   static uint16_t sCIStart1, sCIStart2, sCIStart3, sCIStart4;
   static uint32_t sLastms = 0;
-  static uint8_t swell = 0;             // Jumps to 255 on a beat, then decays
 
-  bool beatL = beatDetected(0);
-  bool beatR = STEREO ? beatDetected(1) : false;
-  if (beatL || beatR) swell = 255;
-  EVERY_N_MILLISECONDS(10) {
-    swell = scale8(swell, 245);
-  }
+  bool hit;
+  uint8_t swell = beatSwell(hit);       // Jumps to 255 on a beat, then decays
   uint8_t boost = scale8(swell, 50);    // Brightness added to every wave layer
 
   // Increment the four "color index start" counters, one for each wave layer,

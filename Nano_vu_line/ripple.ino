@@ -20,6 +20,11 @@ void ripple(boolean show_background) {
     fill_solid(ledsLeft, N_PIXELS, CRGB::Black);
   }
 
+  // A beat starts a new ripple straight away
+  bool beat;
+  beatSwell(beat);
+  if (beat) rippleStep = -1;
+
   EVERY_N_MILLISECONDS(50) {
     // -- do ripple --
     if (rippleStep == -1) {
