@@ -56,7 +56,6 @@ void vu8();
 void vu9();
 void vu10();
 void balls();
-//void fire();
 void juggle();
 void ripple(boolean show_background);
 void sinelon();
@@ -104,11 +103,11 @@ void incrementButtonPushCounter() {
 int sensitivity = 0;
 int sensitivitySetting;
 const int sensitivitySettings[] = {
-  680, 600, 712
+  600, 680, 712                     // ascending, so a long press steps low -> high
 };
 #define N_SENSITIVITIES ((int)(sizeof(sensitivitySettings) / sizeof(sensitivitySettings[0])))
-int minSense = 600;
-int maxSense = 712;
+const int minSense = sensitivitySettings[0];
+const int maxSense = sensitivitySettings[N_SENSITIVITIES - 1];
 
 void incrementSensitivitySetting() {
   sensitivitySetting = (sensitivitySetting + 1) % N_SENSITIVITIES;
@@ -141,7 +140,6 @@ void setup() {
   channels[0].maxLvlAvg = channels[1].maxLvlAvg = 512;
 
   modeBtn.begin();
-  Serial.begin(57600);
 
   buttonPushCounter = 0;
   buttonPushCounter = (int)EEPROM.read(1); // load previous setting
@@ -150,9 +148,6 @@ void setup() {
   sensitivitySetting = 0;
   sensitivitySetting = (int)EEPROM.read(2); // load previous setting
   if (sensitivitySetting < 0 || sensitivitySetting >= N_SENSITIVITIES) sensitivitySetting = 0; // blank/corrupt EEPROM
-
-//  Serial.print("Starting pattern ");
-//  Serial.println(buttonPushCounter);
 }
 
 void loop() {
@@ -168,8 +163,6 @@ void handleInput() {
   switch (longPressState) {
     case 0:                
       if (modeBtn.wasReleased()) {
-        // Serial.print("Short press, ptrn ");
-        // Serial.println(buttonPushCounter);
         incrementButtonPushCounter();
         autoChangeVisuals = false;
       }
@@ -183,8 +176,6 @@ void handleInput() {
     case 1:
       if (modeBtn.wasReleased()) {
         longPressState = 0;
-        // Serial.print("Long press, auto, ptrn ");
-        // Serial.println(buttonPushCounter);
         //autoChangeVisuals = true;
       }
      break;
@@ -193,8 +184,6 @@ void handleInput() {
   if(autoChangeVisuals){
     EVERY_N_SECONDS(PATTERN_TIME) { 
       incrementButtonPushCounter();
-      // Serial.print("Auto, ptrn ");
-      // Serial.println(buttonPushCounter); 
     }
   }
 }
@@ -265,7 +254,6 @@ void runPattern() {
       break;
   
     case 13:
-      //fire();
       rainbow(10);
       break;
   
@@ -305,7 +293,6 @@ void updateDisplay() {
 
   // Row 2: sensitivity bar
   int numBars = (int)((sensitivity - minSense) / (float)(maxSense - minSense) * 10.0) + 1;
-  Serial.println(numBars);
   numBars = constrain(numBars, 0, 16 - 5);
 
   memset(row, ' ', 16);
