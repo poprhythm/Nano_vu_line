@@ -212,23 +212,23 @@ void runPattern() {
   }
   switch (buttonPushCounter) {
     case 0:
-      forChannels([](uint8_t ch) { vuRainbow(false, ch); });
+      forChannels([](uint8_t ch) { vuBar(ch, {BAR_RAINBOW, false, PEAK_FALLS}); });
       break;
   
     case 1:
-      forChannels([](uint8_t ch) { vuRainbow(true, ch); });
+      forChannels([](uint8_t ch) { vuBar(ch, {BAR_RAINBOW, true, PEAK_FALLS}); });
       break;
   
     case 2:
-      forChannels([](uint8_t ch) { vuTwoTone(false, ch); });
+      forChannels([](uint8_t ch) { vuBar(ch, {BAR_TWO_TONE, false, PEAK_FALLS}); });
       break;
   
     case 3:
-      forChannels([](uint8_t ch) { vuTwoTone(true, ch); });
+      forChannels([](uint8_t ch) { vuBar(ch, {BAR_TWO_TONE, true, PEAK_FALLS}); });
       break;
   
     case 4:
-      forChannels([](uint8_t ch) { vuHueCycle(false, ch); });
+      forChannels([](uint8_t ch) { vuBar(ch, {BAR_HUE_CYCLE, false, PEAK_FALLS}); });
       break;
       
     case 5:
@@ -255,7 +255,7 @@ void runPattern() {
       break;
   
     case 10:
-      forChannels(vuGravimeter);
+      forChannels([](uint8_t ch) { vuBar(ch, {BAR_BLUE_RED, false, PEAK_GRAVITY}); });
       break;
 
     case 11:
