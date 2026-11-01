@@ -28,7 +28,9 @@
 # define IDLE_THRESHOLD 30          // Signal swing (ADC counts) above which we count it as sound; silence reads ~9-13, music 100+ [30]
 # define IDLE_TIMEOUT 15            // Seconds of silence before the VU patterns switch to the idle pattern [15]
 # define IDLE_BRIGHTNESS 40         // Peak brightness (0-255) of the idle pattern [40]
-# define IDLE_PULSE_BPM 15          // Pulses per minute of the idle pattern's brightness [15]
+# define IDLE_MIN_BRIGHTNESS 14     // Brightness (0-255) the idle pattern dips to between pulses [14]
+# define IDLE_SWEEP_PERCENT 50      // Speed of the idle dot's sweep as a percentage of the normal sinelon [50]
+# define IDLE_PULSE_BPM 8           // Pulses per minute of the idle pattern's brightness [8]
 # define PATTERN_TIME 10            // Seconds to show eaach pattern on auto [10]
 # define STEREO true                // If true, L&R channels are independent. If false, both L&R outputs display same data from L audio channel [true]
 # define N_CHANNELS (STEREO ? 2 : 1) // Number of channels with their own audio input
@@ -77,7 +79,7 @@ int applySensitivity(int n);
 void balls();
 void juggle();
 void ripple(boolean show_background);
-void sinelon(uint8_t brightness = 255, bool reactToBeats = false);
+void sinelon(uint8_t brightness = 255, bool reactToBeats = false, uint8_t speedPercent = 100);
 void rainbow(uint8_t rate);
 
 // Names for each light effect pattern, in the order of the switch in runPattern.
@@ -275,8 +277,8 @@ void forChannels(void (*draw)(uint8_t)) {
 // Run selected pattern
 void runPattern() {
   if (idle && isVuPattern(buttonPushCounter)) {
-    // Phase offset 192 starts each pulse at zero, rises to IDLE_BRIGHTNESS and falls back
-    sinelon(beatsin8(IDLE_PULSE_BPM, 0, IDLE_BRIGHTNESS, 0, 192));
+    // Phase offset 192 starts each pulse at the minimum, rises to IDLE_BRIGHTNESS and falls back
+    sinelon(beatsin8(IDLE_PULSE_BPM, IDLE_MIN_BRIGHTNESS, IDLE_BRIGHTNESS, 0, 192), false, IDLE_SWEEP_PERCENT);
     return;
   }
   switch (buttonPushCounter) {
