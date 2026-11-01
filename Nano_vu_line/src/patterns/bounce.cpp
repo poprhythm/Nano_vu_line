@@ -59,7 +59,8 @@ static void bounceChannel(uint8_t c) {
     float tCycle = millis() - tLast[c][i]; // The time since the last time the ball was on the ground
 
     // A little kinematics equation calculates positon as a function of time, acceleration (gravity) and intial velocity
-    h[c][i] = h0[c][i] + 0.5 * -9.81 * pow(tCycle / 1000, 2.0) + vImpact[c][i] * tCycle / 1000;
+    float t = tCycle / 1000;
+    h[c][i] = h0[c][i] + 0.5 * -9.81 * t * t + vImpact[c][i] * t;
 
     if (h[c][i] < 0) {
       // Speed it hits the ground at: the launch speed, unless a beat kicked it in mid-air
@@ -71,7 +72,7 @@ static void bounceChannel(uint8_t c) {
 
       if (vImpact[c][i] < 0.01) vImpact[c][i] = vImpact0; // If the ball is barely moving, "pop" it back up at vImpact0
     }
-    pos[i] = constrain(round(h[c][i] * (N_PIXELS - 1) / H0), 0, N_PIXELS - 1); // Map "h" to a "pos" integer index position on the LED strip
+    pos[i] = constrain((int)(h[c][i] * (N_PIXELS - 1) / H0 + 0.5), 0, N_PIXELS - 1); // Map "h" to a "pos" integer index position on the LED strip
   }
 
   //Choose color of LEDs, then the "pos" LED on

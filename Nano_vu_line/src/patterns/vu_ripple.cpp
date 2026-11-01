@@ -17,14 +17,14 @@ static void ripple3(bool show_background);
 
 void vuRipple(boolean show_background) {
   
-  EVERY_N_MILLISECONDS(1000) {
+  EVERY_MS(1000) {
     peakspersec = peakcount; // Count the peaks per second. This value will become the foreground rippleHue.
     peakcount = 0; // Reset the counter every second.
   }
 
   soundmems();
 
-  EVERY_N_MILLISECONDS(20) {
+  EVERY_MS(20) {
     ripple3(show_background);
   }
   
@@ -32,18 +32,13 @@ void vuRipple(boolean show_background) {
 
 static void soundmems() {
   
-  static int samplecount;
+  static uint16_t sampleSum;            // 64 x the running average of the level
   static unsigned long oldtime;
   unsigned long newtime = millis();
   unsigned int sample = scaledAux(0);
   
-  channels[0].vol[samplecount] = sample; // Update oldest sample in the array with new sample
-  // Sum the whole buffer rather than keeping a running total: volLeft is shared with the VU
-  // patterns, so a running total goes stale whenever we switch into this pattern.
-  unsigned long samplesum = 0;
-  for (int i = 0; i < SAMPLES; i++) samplesum += channels[0].vol[i];
-  sampleavg = samplesum / SAMPLES; // Get an average
-  samplecount = (samplecount + 1) % SAMPLES; // Update the counter for the array
+  sampleSum += sample - (sampleSum >> 6); // Running average over about the last 64 frames
+  sampleavg = sampleSum >> 6;
 
   if ((sample > (sampleavg + map(sensitivity, 0, 1023, 200, 0))) && (newtime > (oldtime + 100))) { // Check for a peak, which is map(sensitivity) > the average, but wait at least 100ms for another.
     rippleStep = -1;
@@ -68,7 +63,7 @@ static void ripple3(bool show_background) {
   switch (rippleStep) {
 
   case -1: // Initialize ripple variables.
-    center = random(N_PIXELS);
+    center = random8(N_PIXELS);
     rippleHue = (peakspersec * 10) % 255; // More peaks/s = higher the hue colour.
     rippleStep = 0;
     bgcol = bgcol + 8;

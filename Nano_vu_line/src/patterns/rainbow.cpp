@@ -49,7 +49,7 @@ void rainbow(uint8_t rate) {
     applyGamma(leds, gamma256);
   }
 
-  EVERY_N_MILLISECONDS(20) {
+  EVERY_MS(20) {
     hue[0] += rate;
     hue[1] -= rate;
   }

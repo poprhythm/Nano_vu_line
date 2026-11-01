@@ -9,15 +9,15 @@ static void soundtun();
 
 void vuPaletteBlend() {
 
-  EVERY_N_SECONDS(10) { // Change the target palette to a random one every 10 seconds.
+  EVERY_SECONDS(10) { // Change the target palette to a random one every 10 seconds.
     randomizeTargetPalette();
   }
 
-  EVERY_N_MILLISECONDS(100) {
+  EVERY_MS(100) {
     blendPalette();
   }
 
-  EVERY_N_MILLISECONDS(20) { // FastLED based non-blocking delay to update/display the sequence.
+  EVERY_MS(20) { // FastLED based non-blocking delay to update/display the sequence.
     soundtun();
 
   }

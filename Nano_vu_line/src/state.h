@@ -7,7 +7,7 @@
 // Per-channel audio analysis state (index 0 = left, 1 = right)
 struct Channel {
   CRGB* leds;                       // LED strip this channel drives
-  uint16_t vol[SAMPLES];            // Collection of prior volume samples
+  uint8_t vol[SAMPLES];             // Collection of prior volume samples, at half resolution to fit a byte
   uint8_t volCount;                 // Frame counter for storing past volume data
   uint16_t lvl;                     // Current "dampened" audio level
   uint16_t minLvlAvg;               // For dynamic adjustment of graph low & high

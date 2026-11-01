@@ -16,7 +16,7 @@ void vuBeatPulse() {
     if (beatDetected(c)) beat[c] = true;
   }
 
-  EVERY_N_MILLISECONDS(10) {
+  EVERY_MS(10) {
     for (uint8_t c = 0; c < N_CHANNELS; c++) {
       if (beat[c]) {
         beat[c] = false;

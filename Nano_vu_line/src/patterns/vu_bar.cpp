@@ -142,7 +142,7 @@ void vuBar(uint8_t channel, BarStyle style) {
   bool centered = style.centered;
 
   if (style.colors == BAR_HUE_CYCLE) {
-    EVERY_N_MILLISECONDS(10) {hueOffset++;}
+    EVERY_MS(10) {hueOffset++;}
   }
 
   Channel &ch = channels[channel];

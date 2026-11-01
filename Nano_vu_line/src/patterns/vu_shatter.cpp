@@ -14,7 +14,6 @@ void vuShatter() {
   static int last_intensity = 0;
   static int intensity_max = 0;
   static int origin_at_flip = 0;
-  static CHSV draw[DRAW_MAX];
   static bool growing = false;
   static bool fall_from_left = true;
   
@@ -58,31 +57,24 @@ void vuShatter() {
   if (max_lit >= DRAW_MAX) {
     max_lit = max_lit - DRAW_MAX;
   }
-  for (int i=0; i < DRAW_MAX; i++) {
-    // if i is within origin +/- 1/2 intensity
-    if (
-      (min_lit < max_lit && min_lit < i && i < max_lit) // range is within bounds and i is within range
-      || (min_lit > max_lit && (i > min_lit || i < max_lit)) // range wraps out of bounds and i is within that wrap
-    ) {
-      draw[i] = CHSV(scroll_color,255,255);
-    } else {
-      draw[i] = CHSV(scroll_color,0,0);
-    }
-  }
 
   //// Write Segmented ////
   int seg_len = N_PIXELS / SEGMENTS;
 
   for (int s = 0; s < SEGMENTS; s++) {
     for (int i = 0; i < seg_len; i++) {
-       ledsLeft[i + (s*seg_len)] = draw[map(i, 0, seg_len, 0, DRAW_MAX)];
+       // Each of the DRAW_MAX positions is lit if it is within origin +/- 1/2 intensity
+       int d = map(i, 0, seg_len, 0, DRAW_MAX);
+       bool lit = (min_lit < max_lit && min_lit < d && d < max_lit) // range is within bounds and d is within range
+               || (min_lit > max_lit && (d > min_lit || d < max_lit)); // range wraps out of bounds and d is within that wrap
+       ledsLeft[i + (s*seg_len)] = lit ? CRGB(CHSV(scroll_color,255,255)) : CRGB(CRGB::Black);
     }
   }
 
   
   averageReadings(0);
 
-  EVERY_N_MILLISECONDS(20) {
+  EVERY_MS(20) {
     scroll_color++;
   }
 }

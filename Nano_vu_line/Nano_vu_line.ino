@@ -121,7 +121,7 @@ void setup() {
 void loop() {
   handleInput();
   updateIdle();
-  EVERY_N_MILLISECONDS(10) {
+  EVERY_MS(10) {
     myhue++;                          // Shared slowly cycling hue for the standby patterns
   }
   runPattern();
@@ -162,7 +162,7 @@ void handleInput() {
   }
   // Switch pattern if on auto
   if(autoChangeVisuals){
-    EVERY_N_SECONDS(PATTERN_TIME) { 
+    EVERY_SECONDS(PATTERN_TIME) { 
       nextPattern();
     }
   }
@@ -175,7 +175,7 @@ void updateIdle() {
   static uint16_t lo[2] = {1023, 1023};
   static uint16_t hi[2] = {0, 0};
   static uint8_t loudWindows = 0;       // Consecutive windows with sound
-  static uint32_t lastSound = millis();
+  static uint32_t lastSound;            // millis() of the last sound; starts at 0, so silence is counted from boot
 
   for (uint8_t ch = 0; ch < 2; ch++) {
     uint16_t v = analogRead(ch == 0 ? LEFT_IN_PIN : RIGHT_IN_PIN);
@@ -183,7 +183,7 @@ void updateIdle() {
     hi[ch] = max(hi[ch], v);
   }
 
-  EVERY_N_MILLISECONDS(100) {
+  EVERY_MS(100) {
     uint16_t swingL = hi[0] - lo[0];
     uint16_t swingR = hi[1] - lo[1];
     lo[0] = lo[1] = 1023;
@@ -323,7 +323,7 @@ void updateDisplay() {
   lcd.print(row);
 
   // Row 2: sensitivity bar
-  int numBars = (int)((sensitivity - minSense) / (float)(maxSense - minSense) * 10.0) + 1;
+  int numBars = (sensitivity - minSense) * 10 / (maxSense - minSense) + 1;
   numBars = constrain(numBars, 0, 16 - 5);
 
   memset(row, ' ', 16);

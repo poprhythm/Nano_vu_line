@@ -29,7 +29,8 @@ uint16_t auxReading(uint8_t channel) {
   int n = auxRead(channel);
 
   c.lvl = ((c.lvl * 15) + n) >> 4; // "Dampened" reading else looks twitchy (>>4 is divide by 16)
-  c.vol[c.volCount] = ((long)n * (1023 - sensitivity)) >> 9; // Save sample for dynamic leveling
+  long sample = ((long)n * (1023 - sensitivity)) >> 10; // Save sample for dynamic leveling, halved to fit a byte
+  c.vol[c.volCount] = min(sample, 255L);
   c.volCount = (c.volCount + 1) % SAMPLES;
 
   // Calculate bar height based on dynamic min/max levels (fixed point):
@@ -61,11 +62,13 @@ void averageReadings(uint8_t channel) {
   // (e.g. at very low volume levels) the graph becomes super coarse
   // and 'jumpy'...so keep some minimum distance between them (this
   // also lets the graph go to zero when no sound is playing):
-  minLvl = maxLvl = c.vol[0];
+  uint8_t lo = c.vol[0], hi = c.vol[0];
   for (int i = 1; i < SAMPLES; i++) {
-    if (c.vol[i] < minLvl) minLvl = c.vol[i];
-    else if (c.vol[i] > maxLvl) maxLvl = c.vol[i];
+    if (c.vol[i] < lo) lo = c.vol[i];
+    else if (c.vol[i] > hi) hi = c.vol[i];
   }
+  minLvl = lo * 2;                      // Back to full scale
+  maxLvl = hi * 2;
   if ((maxLvl - minLvl) < TOP) maxLvl = 10;
 
   c.minLvlAvg = (c.minLvlAvg * 63 + minLvl) >> 6; // Dampen min/max levels

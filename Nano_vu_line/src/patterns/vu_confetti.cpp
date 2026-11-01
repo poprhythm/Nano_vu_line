@@ -11,7 +11,7 @@ void vuConfetti() {
     trackPeak(c);
   }
 
-  EVERY_N_MILLISECONDS(15) {
+  EVERY_MS(15) {
     for (uint8_t c = 0; c < N_CHANNELS; c++) {
       CRGB* leds = channels[c].leds;
       fadeToBlackBy(leds, N_PIXELS, 20);

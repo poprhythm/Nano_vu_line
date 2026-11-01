@@ -9,3 +9,4 @@
 #include "beat.h"
 #include "strip.h"
 #include "palette.h"
+#include "timing.h"
