@@ -14,6 +14,7 @@
 # define BTN_PIN 3                  // Push button on this pin [4]
 # define DEBOUNCE_MS 20             // Number of ms to debounce the button [20]
 # define LONG_PRESS 500             // Number of ms to hold the button to count as long press [500]
+# define AUTO_PRESS 2000            // Number of ms to hold the button to toggle auto-cycle mode [2000]
 # define N_PIXELS 32                // Number of pixels in each string [18]
 # define MAX_MILLIAMPS 2000         // Maximum current to draw [500]
 # define COLOR_ORDER GRB            // Colour order of LED strip [GRB]
@@ -95,9 +96,19 @@ int buttonPushCounter = 0;
 bool autoChangeVisuals = false;
 Button modeBtn(BTN_PIN, DEBOUNCE_MS);
 
-void incrementButtonPushCounter() {
+// Advance to the next pattern without saving it (auto-cycle would wear out the EEPROM)
+void nextPattern() {
   buttonPushCounter = (buttonPushCounter + 1) % N_PATTERNS;
+}
+
+void incrementButtonPushCounter() {
+  nextPattern();
   EEPROM.update(1, buttonPushCounter);
+}
+
+void setAutoChange(bool on) {
+  autoChangeVisuals = on;
+  EEPROM.update(3, on);
 }
 
 int sensitivity = 0;
@@ -118,6 +129,7 @@ void incrementSensitivitySetting() {
 LiquidCrystal_I2C lcd(0x27, 16, 2);
 
 int displayedPattern = -1;
+bool displayedAuto = false;
 
 void setup() {
   delay(1000); // power-up safety delay
@@ -148,6 +160,8 @@ void setup() {
   sensitivitySetting = 0;
   sensitivitySetting = (int)EEPROM.read(2); // load previous setting
   if (sensitivitySetting < 0 || sensitivitySetting >= N_SENSITIVITIES) sensitivitySetting = 0; // blank/corrupt EEPROM
+
+  autoChangeVisuals = (EEPROM.read(3) == 1); // blank EEPROM reads 255, so defaults to off
 }
 
 void loop() {
@@ -157,33 +171,41 @@ void loop() {
   updateDisplay();
 }
 
-// Read the button: short press = next pattern, long press = next sensitivity setting
+// Read the button: short press = next pattern, long press = next sensitivity setting,
+// very long press = toggle auto-cycle mode
 void handleInput() {
   modeBtn.read(); 
   switch (longPressState) {
     case 0:                
       if (modeBtn.wasReleased()) {
         incrementButtonPushCounter();
-        autoChangeVisuals = false;
+        setAutoChange(false);
       }
       else if (modeBtn.pressedFor(LONG_PRESS))
       {
         longPressState = 1;
-        incrementSensitivitySetting();
       } 
       break;
     
-    case 1:
-      if (modeBtn.wasReleased()) {
-        longPressState = 0;
-        //autoChangeVisuals = true;
+    case 1: // Held past LONG_PRESS: releasing now steps sensitivity, holding on toggles auto
+      if (modeBtn.pressedFor(AUTO_PRESS)) {
+        setAutoChange(!autoChangeVisuals);
+        longPressState = 2;
       }
-     break;
+      else if (modeBtn.wasReleased()) {
+        incrementSensitivitySetting();
+        longPressState = 0;
+      }
+      break;
+
+    case 2: // Auto toggled; wait for the release
+      if (modeBtn.wasReleased()) longPressState = 0;
+      break;
   }
   // Switch pattern if on auto
   if(autoChangeVisuals){
     EVERY_N_SECONDS(PATTERN_TIME) { 
-      incrementButtonPushCounter();
+      nextPattern();
     }
   }
 }
@@ -270,10 +292,12 @@ void runPattern() {
 // Redraw the LCD when the pattern or sensitivity changes
 void updateDisplay() {
   if (displayedPattern == buttonPushCounter
+        && displayedAuto == autoChangeVisuals
         && sensitivity == sensitivitySettings[sensitivitySetting])
     return;
 
   displayedPattern = buttonPushCounter;
+  displayedAuto = autoChangeVisuals;
   sensitivity = sensitivitySettings[sensitivitySetting];
 
   // Get the pattern name out of the progmem
