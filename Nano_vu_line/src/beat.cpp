@@ -29,19 +29,20 @@ bool beatDetected(uint8_t channel) {
   return false;
 }
 
-// Beat envelope for the standby patterns: jumps to 255 on a beat in either channel and decays
-// over about half a second. hit is set on the frame a beat is found.
-uint8_t beatSwell(bool &hit) {
-  static uint8_t swell = 0;
+// Beat envelope for one channel: jumps to 255 on that channel's beat and decays over about half
+// a second. hit is set on the frame a beat is found. Call once per frame per channel.
+uint8_t beatSwell(uint8_t channel, bool &hit) {
+  static uint8_t swell[2];
+  static uint32_t lastDecay[2];
 
-  hit = false;
-  for (uint8_t c = 0; c < N_CHANNELS; c++) {
-    if (beatDetected(c)) hit = true;
-  }
-  if (hit) swell = 255;
+  hit = beatDetected(channel);
+  if (hit) swell[channel] = 255;
 
-  EVERY_N_MILLISECONDS(10) {
-    swell = scale8(swell, 245);
+  // Decay in fixed 10 ms steps (the capped loop keeps a long pause from stalling a frame)
+  uint32_t steps = (millis() - lastDecay[channel]) / 10;
+  lastDecay[channel] += steps * 10;
+  for (uint8_t t = 0; t < min(steps, 10UL); t++) {
+    swell[channel] = scale8(swell[channel], 245);
   }
-  return swell;
+  return swell[channel];
 }

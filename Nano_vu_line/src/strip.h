@@ -17,8 +17,8 @@ inline void setMirrored(CRGB* leds, uint8_t i, CRGB color) {
   leds[N_PIXELS_HALF + i] = color;
 }
 
-// Add a colour to the pixels either side of pos on the left strip (clipped at the ends)
-void addGlow(uint8_t pos, CRGB color);
+// Add a colour to the pixels either side of pos on a strip (clipped at the ends)
+void addGlow(CRGB* leds, uint8_t pos, CRGB color);
 
 // Wrap a pixel index that may be just off either end of the strip
 int wrap(int pixel);

@@ -6,9 +6,9 @@ void copyLeftToRight() {
   }
 }
 
-void addGlow(uint8_t pos, CRGB color) {
-  if (pos > 0) ledsLeft[pos - 1] += color;
-  if (pos < N_PIXELS - 1) ledsLeft[pos + 1] += color;
+void addGlow(CRGB* leds, uint8_t pos, CRGB color) {
+  if (pos > 0) leds[pos - 1] += color;
+  if (pos < N_PIXELS - 1) leds[pos + 1] += color;
 }
 
 int wrap(int pixel) {
