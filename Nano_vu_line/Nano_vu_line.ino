@@ -85,6 +85,12 @@ LiquidCrystal_I2C lcd(0x27, 16, 2);
 int displayedPattern = -1;
 bool displayedAuto = false;
 
+// Declared up front so editors that don't generate Arduino-style prototypes can follow the code
+void handleInput();
+void updateIdle();
+void runPattern();
+void updateDisplay();
+
 void setup() {
   delay(1000); // power-up safety delay
   
