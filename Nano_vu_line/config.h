@@ -9,7 +9,12 @@
 # define DEBOUNCE_MS 20             // Number of ms to debounce the button [20]
 # define LONG_PRESS 500             // Number of ms to hold the button to count as long press [500]
 # define AUTO_PRESS 2000            // Number of ms to hold the button to toggle auto-cycle mode [2000]
-# define N_PIXELS 32                // Number of pixels in each string [18]
+// Number of pixels in each string. Keep it even so the centered patterns stay symmetric.
+// A board with a different strip length can override it at build time, e.g.
+//   arduino-cli compile --build-property "compiler.cpp.extra_flags=-DN_PIXELS=40" ...
+#ifndef N_PIXELS
+# define N_PIXELS 32
+#endif
 # define MAX_MILLIAMPS 2000         // Maximum current to draw [500]
 # define COLOR_ORDER GRB            // Colour order of LED strip [GRB]
 # define LED_TYPE WS2812B           // LED string type [WS2812B]

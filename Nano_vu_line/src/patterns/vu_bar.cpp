@@ -83,7 +83,7 @@ static CRGB hueCyclePeakColor(uint8_t pos, bool centered) {
 
 // Blue to red: a dim bar with a white peak dot
 static CRGB blueRedColor(uint8_t pos, uint8_t numPixels) {
-  return CHSV(160 - pos * 5, 255, 110);
+  return CHSV(160 - pos * 160 / numPixels, 255, 110);   // Blue (160) at the bottom to red (0) at the top
 }
 
 static void blueRedPaint(CRGB* leds, bool centered) {

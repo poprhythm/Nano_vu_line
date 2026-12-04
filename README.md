@@ -47,6 +47,16 @@ Nano_vu_line/
 To add a pattern, put a new `.cpp` in `src/patterns/`, declare it in `patterns.h`, then add its name and a `case` in `Nano_vu_line.ino`.
 Note the Arduino IDE only compiles `src/` as `.cpp` / `.h` files, so patterns there are not `.ino` tabs.
 
+## Boards with different strip lengths
+`N_PIXELS` in `config.h` defaults to 32. A board with a different strip length can be flashed without editing it, by overriding the count at build time (keep it even):
+```
+# 32 LEDs per strip (the default)
+arduino-cli compile --upload -p /dev/ttyUSB0 -b arduino:avr:nano:cpu=atmega328 Nano_vu_line
+
+# 40 LEDs per strip
+arduino-cli compile --upload -p /dev/ttyUSB0 -b arduino:avr:nano:cpu=atmega328 --build-property "compiler.cpp.extra_flags=-DN_PIXELS=40" Nano_vu_line
+```
+
 ## Extra info
 - The more LEDs you have, the more power you will need to provide. Make sure your power source is able to cope.
 - In `config.h`, you can `# define MAX_MILLIAMPS` to be whatever you like. If you are using this from a PC USB port, leave this at 500mA, it will protect you from drawing too much current from the USB port. If you are running this from an AC charger / powerbank and need more brightness or more LEDs, then increase this number.
