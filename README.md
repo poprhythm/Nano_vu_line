@@ -47,28 +47,35 @@ This is a fork of [s-marley/Nano_vu_line](https://github.com/s-marley/Nano_vu_li
 The patterns marked "mono" follow the left channel on both strips.
 
 ## Hardware
+![Finished controller](hardware/images/build-controller.jpg)
+
+The [`hardware/`](hardware/) folder has everything needed to build one. Its files are licensed [CC BY 4.0](hardware/LICENSE).
+- **A PCB**, 30 × 70 mm. It comes with KiCad sources, Gerbers ready to order and a parts list.
+- **A 3D-printed controller case** for the PCB, LCD, button and jacks.
+- **3D-printed LED housings,** one per channel. Each holds a 32-LED strip behind diffusers.
+
+You'll need:
 - Arduino Nano (ATmega328P). CH340 clones work too.
-- Two WS2812B LED strips
-- 16×2 character LCD with an I2C backpack (PCF8574, address `0x27`)
-- A momentary push button
-- A 3.5 mm stereo audio jack with its input biasing network (see the schematic)
+- Two 32-LED WS2812B strips
+- A 16×2 character LCD with an I2C backpack (PCF8574, address `0x27`)
+- A push button, a 3.5 mm stereo jack and the PCB parts (see [hardware/README.md](hardware/README.md))
 - A 5 V supply big enough for the LEDs. The code limits the draw to 2 A; change `MAX_MILLIAMPS` in `config.h` if needed.
 
 ### Wiring
 | Connection | Nano pin |
 |---|---|
-| Left strip data | D6 |
+| Left strip data | D6 (see the note below) |
 | Right strip data | D7 |
 | Left audio in | A0 |
 | Right audio in | A7 |
 | Button (other side to GND) | D3 |
 | LCD SDA / SCL | A4 / A5 |
 
-The pins are set in `Nano_vu_line/config.h`.
+The pins are set in `Nano_vu_line/config.h`. The PCB labels D7 as left and D6 as right, the reverse of the firmware; this hasn't been checked on a finished build. If each strip follows the opposite channel, swap `LEFT_OUT_PIN` and `RIGHT_OUT_PIN`.
 
-The schematic below is from the original project. It shows the audio input and LED power circuit, but its pin choices differ from this version: it has the strips on D5/D6, the audio on A5/A4, and potentiometers instead of the LCD. Use the table above for this version's wiring.
+![Schematic](hardware/pcb/schematic.png)
 
-![Wiring schematic](Schematic/Schematic.png)
+The original project's schematic is in [`Schematic/`](Schematic/). It uses different pins and component values, and has potentiometers instead of the LCD.
 
 ## Building and flashing
 1. Install the **FastLED**, **JC_Button** and **LiquidCrystal_I2C** libraries (Arduino IDE: `Tools` → `Manage Libraries`).
@@ -92,6 +99,10 @@ Nano_vu_line/
   src/
     audio, beat, strip, palette, state, timing   shared helpers used by the patterns
     patterns/        one file per light pattern (vu_*.cpp react to the audio level)
+hardware/
+  pcb/               KiCad project, Gerbers and schematic
+  3d/                STLs for the controller case and LED housings
+  images/            drawings and build photos
 ```
 To add a pattern, put a new `.cpp` in `src/patterns/`, declare it in `patterns.h`, then add its name and a `case` in `Nano_vu_line.ino`.
 The Arduino IDE only compiles files under `src/` as `.cpp` / `.h`, so the patterns there don't show up as `.ino` tabs.
@@ -101,5 +112,6 @@ The Arduino IDE only compiles files under `src/` as `.cpp` / `.h`, so the patter
 - This project is for entertainment only; the output is not calibrated in any way.
 
 ## Credits
+- PCB, controller case and LED housings by [poprhythm](https://github.com/poprhythm).
 - Original project, circuit and demos by [s-marley](https://github.com/s-marley/Nano_vu_line). Demo videos of the original: [patterns](https://www.youtube.com/watch?v=jhyUqx6inwI), [brightness and sensitivity controls](https://www.youtube.com/watch?v=Nhc9MvOH0Gs).
 - Patterns based on demos from the [FastLED](http://fastled.io/) library (including Pacifica, by Mark Kriegsman and Mary Corey March) and code from the [Cinelights](https://www.youtube.com/channel/UCOG6Bi2kvpDa1c8gHWZI5CQ) YouTube channel.

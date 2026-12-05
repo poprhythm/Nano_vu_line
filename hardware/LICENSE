@@ -1,0 +1,14 @@
+The PCB design, 3D models and images in this `hardware/` folder are
+copyright (c) 2023 poprhythm and are licensed under the
+Creative Commons Attribution 4.0 International License (CC BY 4.0).
+
+You are free to share and adapt them for any purpose, including commercially,
+as long as you give appropriate credit, provide a link to the license, and
+indicate if changes were made.
+
+Full license text: https://creativecommons.org/licenses/by/4.0/legalcode
+Summary: https://creativecommons.org/licenses/by/4.0/
+
+This license covers only the contents of the `hardware/` folder. The firmware
+in `Nano_vu_line/` is a fork of https://github.com/s-marley/Nano_vu_line,
+which has no license file.
